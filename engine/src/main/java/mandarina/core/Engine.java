@@ -373,10 +373,10 @@ public final class Engine implements EngineControl {
     }
 
     private long runInternal(long maxFrames) {
-        start();
         long frames = 0;
         long last = System.nanoTime();
         try {
+            start();
             while (!shutdownRequested.get() && (maxFrames < 0 || frames < maxFrames)) {
                 long now = System.nanoTime();
                 double delta = (now - last) / 1_000_000_000.0;

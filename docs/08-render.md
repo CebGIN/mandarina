@@ -11,7 +11,7 @@ igual.
 | `WindowModule` | 0 | libre | Crear la ventana, publicar `Window`, hacer `glfwPollEvents` |
 | `CameraController` | 900 | libre | Orbitar y hacer zoom con el ratón |
 | `DemoControls` | 950 | libre | Teclado de la demo |
-| `Renderer3D` | 1000 | libre | Dibujar cubos, overlay y swap de buffers |
+| `Renderer3D` | 1000 | libre | Dibujar modelos, overlay y swap de buffers |
 
 Todas están solas en su tier, así que el motor las ejecuta en el hilo del bucle.
 El renderer es el último: la simulación y la cámara ya terminaron.
@@ -41,8 +41,10 @@ Esa separación permite probar el bucle sin GL.
 ## 3. OpenGL
 
 - Contexto **OpenGL 3.3 core** vía GLFW.
-- Shader de vértices/fragmentos con iluminación direccional simple.
-- Un cubo con posiciones y normales; sin texturas ni carga de modelos.
+- Shader de vértices/fragmentos con iluminación direccional simple y textura difusa.
+- Mallas OBJ con posiciones, normales y UV; texturas PNG/JPEG. El detalle está
+  en [Carga de mallas y texturas](14-carga-de-mallas-y-texturas.md).
+- Un cubo unitario integrado (`Model.CUBE`) para ejemplos y colores planos.
 - `glEnable(GL_DEPTH_TEST)`, sin culling (las caras están definidas para
   dibujarse desde ambos lados si hace falta).
 - Overlay de texto con una fuente bitmap 5x7 incluida en el código.
@@ -54,16 +56,28 @@ El renderer consulta el mundo:
 for (Entity entity : world.query(Transform.class, MeshRenderer.class)) {
     Transform transform = world.require(entity, Transform.class);
     MeshRenderer renderer = world.require(entity, MeshRenderer.class);
-    // model = transform.toMatrix(); color = renderer.color();
+    // model = transform.toMatrix(); mesh = renderer.model().mesh();
+    // texture = renderer.model().texture(); tint = renderer.tint();
 }
 ```
 
-Para añadir un cubo a la demo:
+Para añadir un cubo de color:
 
 ```java
 Entity entity = world.create();
 world.add(entity, new Transform(new Vec3(0, 0, 0)));
 world.add(entity, new MeshRenderer(new Vec3(0.9f, 0.4f, 0.3f)));
+```
+
+Para añadir un modelo texturizado:
+
+```java
+Assets assets = new Assets();
+Model crate = assets.model("assets/models/crate.obj", "assets/textures/checker.png");
+
+Entity entity = world.create();
+world.add(entity, new Transform(new Vec3(0, 0, 0)));
+world.add(entity, new MeshRenderer(crate, Vec3.ONE));
 ```
 
 ## 4. Cámara
@@ -131,12 +145,15 @@ La demo también funciona en macOS si se añaden los nativos `natives-macos` y
 
 ## 8. Limitaciones
 
-- Solo cubos; no hay carga de OBJ/GLTF ni texturas.
+- Solo mallas OBJ; no glTF, FBX ni materiales `.mtl`.
+- Texturas PNG/JPEG/GIF/BMP con una sola difusa; sin PBR.
+- Sin animación esquelética.
 - Una luz direccional; no hay sombras.
 - Sin post-proceso ni framebuffer intermedio.
 - Sin texto de juego; el overlay es para depuración.
+- Sin instancing: un draw call por entidad.
 - Una ventana por proceso.
 
 El propósito es demostrar el bucle y el ECS con una escena 3D real, no competir
-con un motor gráfico. La estructura (`ShaderProgram`, `Mesh`, `Camera`,
-`TextOverlay`) está pensada para crecer sin tocar el núcleo.
+con un motor gráfico. La estructura (`ShaderProgram`, `Mesh`, `Texture`,
+`Camera`, `TextOverlay`) está pensada para crecer sin tocar el núcleo.

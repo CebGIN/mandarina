@@ -13,9 +13,12 @@ import mandarina.ecs.Entity;
 import mandarina.ecs.World;
 import mandarina.math.Transform;
 import mandarina.math.Vec3;
+import mandarina.render.AssetException;
+import mandarina.render.Assets;
 import mandarina.render.Camera;
 import mandarina.render.CameraController;
 import mandarina.render.MeshRenderer;
+import mandarina.render.Model;
 import mandarina.render.Renderer3D;
 import mandarina.render.WindowModule;
 
@@ -33,6 +36,9 @@ import java.util.Locale;
 public final class DemoMain {
 
     private static final int CUBES = 42;
+    private static final int CRATES = 6;
+    private static final String CRATE_OBJ = "assets/models/crate.obj";
+    private static final String CRATE_TEXTURE = "assets/textures/checker.png";
 
     private DemoMain() {
     }
@@ -41,6 +47,9 @@ public final class DemoMain {
         try {
             run(args);
         } catch (ConfigurationException e) {
+            EngineLog.error("demo", e.getMessage());
+            System.exit(2);
+        } catch (AssetException e) {
             EngineLog.error("demo", e.getMessage());
             System.exit(2);
         } catch (RuntimeException e) {
@@ -86,7 +95,9 @@ public final class DemoMain {
             return;
         }
 
-        populate(engine.world());
+        Assets assets = new Assets();
+        Model crate = assets.model(CRATE_OBJ, CRATE_TEXTURE);
+        populate(engine.world(), crate);
         EngineLog.info("demo", "mundo con " + engine.world().entityCount() + " entidades; "
                 + (config.headless() ? "modo headless" : "ventana " + config.windowWidth() + "x" + config.windowHeight()));
 
@@ -94,7 +105,7 @@ public final class DemoMain {
         EngineLog.info("demo", "terminado tras " + frames + " frames");
     }
 
-    private static void populate(World world) {
+    private static void populate(World world, Model crate) {
         Vec3[] palette = {
                 new Vec3(0.95f, 0.45f, 0.35f),
                 new Vec3(0.95f, 0.72f, 0.30f),
@@ -120,6 +131,24 @@ public final class DemoMain {
             world.add(entity, new Transform(position, new Vec3(0, phase, 0), new Vec3(size, size, size)));
             world.add(entity, new MeshRenderer(palette[i % palette.length]));
             world.add(entity, new Orbit(radius, speed, phase, height));
+        }
+
+        // Modelos texturizados: la misma malla y textura se comparten entre
+        // todas las entidades; el renderer sube una sola Mesh y una sola Texture.
+        for (int i = 0; i < CRATES; i++) {
+            Entity entity = world.create();
+            float phase = (float) (i * 2.1 + 0.4);
+            float radius = 5.4f + (i % 3) * 0.75f;
+            float height = ((i % 3) - 1) * 0.9f;
+
+            Vec3 position = new Vec3(
+                    (float) Math.cos(phase) * radius,
+                    height,
+                    (float) Math.sin(phase) * radius
+            );
+            world.add(entity, new Transform(position, new Vec3(0, phase, 0), new Vec3(1.15f, 1.15f, 1.15f)));
+            world.add(entity, new MeshRenderer(crate, Vec3.ONE));
+            world.add(entity, new Orbit(radius, 0.34f + i * 0.045f, phase, height));
         }
     }
 

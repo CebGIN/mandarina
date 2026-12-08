@@ -338,27 +338,152 @@ final class Renderer3D implements FreeStep
 @EngineModule(id = "render", priority = 1000, autoInstall = false)
 ```
 
-Dibuja entidades con `Transform` y `MeshRenderer`. No crea la ventana.
+Dibuja entidades con `Transform` y `MeshRenderer`. Precarga los modelos que ya
+están en el mundo y mantiene una caché de mallas y texturas GPU. No crea la
+ventana.
+
+### `MeshData`
+
+```java
+public final class MeshData
+static final int VERTEX_FLOATS = 8
+static final int POSITION_COMPONENTS = 3
+static final int NORMAL_COMPONENTS = 3
+static final int UV_COMPONENTS = 2
+
+MeshData(float[] vertices, int[] indices)
+MeshData(float[] vertices, int[] indices, boolean hasTexCoords)
+static MeshData cube()
+
+float[] vertices()      // copia, intercalado pos3+normal3+uv2
+int[] indices()         // copia
+int vertexCount()
+int indexCount()
+int triangleCount()
+boolean hasTexCoords()
+Vec3 boundsMin()
+Vec3 boundsMax()
+```
+
+### `Mesh`
+
+```java
+Mesh(MeshData data)
+static Mesh cube()
+void draw()
+int vertexCount()
+int indexCount()
+int triangleCount()
+void close()
+```
+
+Sube los datos a GPU con VAO/VBO/EBO. La misma `Mesh` se puede dibujar muchas
+veces.
+
+### `ObjLoader`
+
+```java
+static MeshData load(InputStream input)
+static MeshData load(Reader input)
+static MeshData loadText(String obj)
+```
+
+Subconjunto OBJ: `v`, `vt`, `vn`, `f`, caras de 3+ vértices, índices negativos,
+triangulación y deduplicación. Calcula normales faltantes. Lanza
+`AssetException` con el número de línea.
+
+### `TextureData`
+
+```java
+public final class TextureData
+TextureData(int width, int height, byte[] rgba)
+int width()
+int height()
+byte[] rgba()            // copia, orientación OpenGL (fila 0 = abajo)
+static TextureData solid(int width, int height, Vec3 color)
+```
+
+### `ImageLoader`
+
+```java
+static TextureData load(InputStream input)
+```
+
+Carga PNG/JPEG/GIF/BMP con `ImageIO`, convierte a RGBA8 y voltea verticalmente.
+No toca OpenGL.
+
+### `Texture`
+
+```java
+Texture(TextureData data)
+int id()
+int width()
+int height()
+void bind(int unit)
+void close()
+```
+
+Sube RGBA8, genera mipmaps y usa filtrado lineal con `GL_REPEAT`.
+
+### `Model`
+
+```java
+record Model(MeshData mesh, TextureData texture)
+static final Model CUBE
+boolean textured()
+```
+
+Modelo compartible; `texture` puede ser `null` para usar blanco.
 
 ### `MeshRenderer`
 
 ```java
-record MeshRenderer(Vec3 color) // canales en [0, 1]
+record MeshRenderer(Model model, Vec3 tint)
+MeshRenderer(Vec3 color) // cubo unitario con ese color
 ```
+
+`tint` multiplica el color o la textura; canales en `[0, 1]`.
+
+### `Assets`
+
+```java
+Assets()
+Assets(AssetSource source)
+AssetSource source()
+MeshData mesh(String path)
+TextureData texture(String path)
+Model model(String meshPath)
+Model model(String meshPath, String texturePath)
+```
+
+Carga y cachea en CPU. Lanza `AssetException` con la ruta y la causa si algo
+falla. El origen por defecto es el classpath.
+
+### `AssetSource`
+
+```java
+interface AssetSource
+InputStream open(String path) throws IOException
+String describe()
+
+ClasspathAssetSource()
+ClasspathAssetSource(String prefix)
+
+FileAssetSource(Path root)
+```
+
+`FileAssetSource` resuelve rutas dentro de una carpeta y rechaza `..`.
+
+### `AssetException`
+
+`EngineException` para recursos faltantes, OBJ inválidos o imágenes no
+soportadas.
 
 ### `CameraController`
 
 ```java
 @EngineModule(id = "camera", priority = 900, autoInstall = false)
 final class CameraController implements FreeStep
-```
-
-### `Mesh`
-
-```java
-static Mesh cube()
-void draw()
-void close()
 ```
 
 ### `ShaderProgram`

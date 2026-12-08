@@ -374,9 +374,11 @@ public final class Engine implements EngineControl {
 
     private long runInternal(long maxFrames) {
         long frames = 0;
-        long last = System.nanoTime();
         try {
             start();
+            // El primer delta se mide después de crear ventana, shaders y
+            // recursos: el arranque no debe contarse como tiempo de juego.
+            long last = System.nanoTime();
             while (!shutdownRequested.get() && (maxFrames < 0 || frames < maxFrames)) {
                 long now = System.nanoTime();
                 double delta = (now - last) / 1_000_000_000.0;

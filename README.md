@@ -47,6 +47,10 @@ docs/        manual de referencia en español
 El núcleo no depende de OpenGL. `render` es una pieza instalable más; se puede
 omitir y el bucle sigue funcionando (modo `--headless`).
 
+La demo carga un cubo texturizado desde OBJ/PNG y lo mezcla con los cubos de
+colores. La carga de assets está en
+[`docs/14-carga-de-mallas-y-texturas.md`](docs/14-carga-de-mallas-y-texturas.md).
+
 ## Las ideas que sostienen el proyecto
 
 - **Un solo bucle.** Módulos y sistemas se agendan juntos; la prioridad decide
@@ -62,6 +66,8 @@ omitir y el bucle sigue funcionando (modo `--headless`).
   donde tiene que estar.
 - **Cambios en caliente sin recargar clases.** `add`, `remove` y `disable` se
   aplican en la frontera de un frame.
+- **Assets separados de OpenGL.** OBJ y PNG se cargan en CPU (`Assets`,
+  `ObjLoader`, `ImageLoader`) y el renderer los sube una sola vez por modelo.
 
 ## Documentación
 
@@ -73,6 +79,7 @@ que hace distinto a Mandarina.
 ## Estado
 
 Primera versión funcional: bucle, ECS, procesador, matemática, render 3D mínimo,
-demo y tests. La recarga de clases en caliente no está implementada; el alta y
-baja de piezas sí. El render no carga modelos ni texturas: dibuja cubos con un
-shader con iluminación direccional.
+carga de mallas OBJ y texturas PNG/JPEG, demo y tests. La recarga de clases en
+caliente no está implementada; el alta y baja de piezas sí. El render no carga
+materiales `.mtl` ni glTF: dibuja mallas OBJ texturizadas con un shader con
+iluminación direccional.

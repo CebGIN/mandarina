@@ -13,21 +13,23 @@ import mandarina.math.Vec3;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
- * Render 3D mínimo: dibuja todos los cubos del {@link World} que tengan
+ * Render 3D: dibuja los modelos del {@link World} que tengan
  * {@link Transform} y {@link MeshRenderer}.
  *
- * <p>Está solo en la prioridad 1000, así que el motor lo ejecuta en el hilo
- * del bucle (la regla del tier de una sola pieza). Es además el último módulo
- * libre: la simulación ya terminó y la cámara ya se actualizó. Al final del
- * frame intercambia buffers y limpia la entrada de un solo frame.
+ * <p>Los {@link Model} son datos de CPU y se pueden compartir. El renderer
+ * mantiene una caché de {@link Mesh} y {@link Texture} por identidad, las sube
+ * a GPU una sola vez y las cierra al apagarse. En {@code onStart} precarga los
+ * modelos que ya existen en el mundo; si una entidad nueva aparece en caliente,
+ * su modelo se sube la primera vez que se dibuja.
  *
- * <p>No crea la ventana: eso lo hace {@link WindowModule} en la prioridad 0.
- * Esa separación permite probar el bucle sin OpenGL y deja claro que el render
- * es una pieza instalable, no el centro del motor.
+ * <p>Está solo en la prioridad 1000, así que corre en el hilo del bucle y el
+ * contexto OpenGL nunca sale del hilo principal.
  */
 @EngineModule(id = "render", priority = 1000, autoInstall = false)
 public final class Renderer3D implements FreeStep {
@@ -36,18 +38,19 @@ public final class Renderer3D implements FreeStep {
             #version 330 core
             layout(location = 0) in vec3 aPosition;
             layout(location = 1) in vec3 aNormal;
+            layout(location = 2) in vec2 aTexCoord;
 
             uniform mat4 uModel;
             uniform mat4 uView;
             uniform mat4 uProjection;
 
             out vec3 vNormal;
-            out vec3 vWorldPosition;
+            out vec2 vTexCoord;
 
             void main() {
                 vec4 world = uModel * vec4(aPosition, 1.0);
-                vWorldPosition = world.xyz;
                 vNormal = mat3(uModel) * aNormal;
+                vTexCoord = aTexCoord;
                 gl_Position = uProjection * uView * world;
             }
             """;
@@ -55,28 +58,36 @@ public final class Renderer3D implements FreeStep {
     private static final String FRAGMENT_SHADER = """
             #version 330 core
             in vec3 vNormal;
-            in vec3 vWorldPosition;
+            in vec2 vTexCoord;
 
-            uniform vec3 uColor;
+            uniform sampler2D uTexture;
+            uniform vec3 uTint;
             uniform vec3 uLightDirection;
 
             out vec4 fragColor;
 
             void main() {
+                vec4 texel = texture(uTexture, vTexCoord);
+                if (texel.a < 0.5) {
+                    discard;
+                }
                 vec3 normal = normalize(vNormal);
                 float diffuse = max(dot(normal, normalize(-uLightDirection)), 0.0);
                 float ambient = 0.28;
-                vec3 color = uColor * (ambient + 0.72 * diffuse);
-                fragColor = vec4(color, 1.0);
+                vec3 base = uTint * texel.rgb;
+                fragColor = vec4(base * (ambient + 0.72 * diffuse), 1.0);
             }
             """;
+
+    private final Map<MeshData, Mesh> meshes = new IdentityHashMap<>();
+    private final Map<TextureData, Texture> textures = new IdentityHashMap<>();
 
     private Window window;
     private Camera camera;
     private World world;
     private Metrics metrics;
     private ShaderProgram shader;
-    private Mesh cube;
+    private Texture whiteTexture;
     private TextOverlay overlay;
     private double titleTimer;
 
@@ -88,13 +99,15 @@ public final class Renderer3D implements FreeStep {
         metrics = services.require(Metrics.class, "render");
 
         shader = new ShaderProgram(VERTEX_SHADER, FRAGMENT_SHADER);
-        cube = Mesh.cube();
+        whiteTexture = new Texture(TextureData.solid(1, 1, Vec3.ONE));
         overlay = new TextOverlay();
 
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glClearColor(0.045f, 0.055f, 0.085f, 1.0f);
+
+        preloadModels();
     }
 
     @Override
@@ -117,13 +130,18 @@ public final class Renderer3D implements FreeStep {
         shader.set("uProjection", projection);
         shader.set("uView", view);
         shader.set("uLightDirection", new Vec3(0.35f, -1.0f, -0.25f).normalize());
+        shader.set("uTexture", 0);
 
         for (Entity entity : world.query(Transform.class, MeshRenderer.class)) {
             Transform transform = world.require(entity, Transform.class);
             MeshRenderer renderer = world.require(entity, MeshRenderer.class);
+            Mesh mesh = meshFor(renderer.model().mesh());
+            Texture texture = textureFor(renderer.model().texture());
+
+            texture.bind(0);
             shader.set("uModel", transform.toMatrix());
-            shader.set("uColor", renderer.color());
-            cube.draw();
+            shader.set("uTint", renderer.tint());
+            mesh.draw();
         }
 
         Metrics.Snapshot snapshot = metrics.snapshot();
@@ -138,6 +156,22 @@ public final class Renderer3D implements FreeStep {
         }
 
         window.endFrame();
+    }
+
+    private void preloadModels() {
+        for (Entity entity : world.query(MeshRenderer.class)) {
+            MeshRenderer renderer = world.require(entity, MeshRenderer.class);
+            meshFor(renderer.model().mesh());
+            textureFor(renderer.model().texture());
+        }
+    }
+
+    private Mesh meshFor(MeshData data) {
+        return meshes.computeIfAbsent(data, Mesh::new);
+    }
+
+    private Texture textureFor(TextureData data) {
+        return data == null ? whiteTexture : textures.computeIfAbsent(data, Texture::new);
     }
 
     private List<String> overlayLines(Metrics.Snapshot snapshot, FrameContext frame) {
@@ -155,13 +189,21 @@ public final class Renderer3D implements FreeStep {
 
     @Override
     public void onStop() {
+        for (Mesh mesh : meshes.values()) {
+            mesh.close();
+        }
+        meshes.clear();
+        for (Texture texture : textures.values()) {
+            texture.close();
+        }
+        textures.clear();
+        if (whiteTexture != null) {
+            whiteTexture.close();
+            whiteTexture = null;
+        }
         if (overlay != null) {
             overlay.close();
             overlay = null;
-        }
-        if (cube != null) {
-            cube.close();
-            cube = null;
         }
         if (shader != null) {
             shader.close();

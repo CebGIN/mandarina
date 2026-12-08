@@ -163,7 +163,48 @@ demás se apaguen ordenadamente. El módulo fallido recibe su `onStop`.
 métricas de fallos son la señal. Es una decisión para una herramienta de curso,
 no para un servidor de producción.
 
-## 13. Sin recarga de clases
+## 13. Assets en CPU, GPU aparte
+
+**Decisión:** `MeshData` y `TextureData` son datos puros; `Mesh` y `Texture` son
+recursos de GPU que crea el renderer.
+
+**Alternativa descartada:** que las entidades guarden directamente objetos de
+OpenGL.
+
+**Motivo:** los modelos se pueden cargar y probar sin ventana, la demo puede
+poblarse antes de `engine.run()` y la carga GPU queda confinada al hilo del
+renderer.
+
+**Coste:** hay una caché y una copia de datos entre CPU y GPU; para modelos
+grandes hay que decidir cuándo liberar la copia CPU.
+
+## 14. OBJ e ImageIO
+
+**Decisión:** OBJ para mallas y `ImageIO` para PNG/JPEG/GIF/BMP.
+
+**Alternativas descartadas:** glTF (más complejo, JSON + buffers), Assimp
+(nativos y API grande), `stb_image` (una dependencia más).
+
+**Motivo:** OBJ es texto y se explica en el curso; `ImageIO` viene con el JDK y
+no añade nativos. La demo tiene un crate OBJ con UV y un checker PNG reales.
+
+**Coste:** no hay materiales `.mtl`, animación ni PBR; en un runtime `jlink` hay
+que incluir `java.desktop`.
+
+## 15. Caché por identidad
+
+**Decisión:** el renderer usa `IdentityHashMap<MeshData, Mesh>` y
+`IdentityHashMap<TextureData, Texture>`, y `Assets` cachea por ruta.
+
+**Alternativa descartada:** subir una malla por entidad.
+
+**Motivo:** varias entidades comparten el mismo `Model` y se dibujan con una sola
+malla y una sola textura.
+
+**Coste:** no hay liberación por entidad; las GPU resources viven hasta `onStop`.
+Para una demo es suficiente; un juego grande necesitaría refcounts.
+
+## 16. Sin recarga de clases
 
 **Decisión:** se añaden y quitan instancias en caliente, pero no se recargan
 clases.
@@ -176,7 +217,7 @@ no se justifica en la primera versión.
 
 **Coste:** para cambiar el código de una pieza hay que recompilar y reiniciar.
 
-## 14. Documentación en español, código en inglés
+## 17. Documentación en español, código en inglés
 
 **Decisión:** identificadores y API en inglés; Javadoc, manual, logs y mensajes
 de error en español.
@@ -191,7 +232,8 @@ coinciden con las búsquedas en inglés de la documentación de Java/LWJGL.
 
 - Interpolación de render usando `alpha` (el dato ya está expuesto).
 - Índice de consultas si el perfil lo pide.
-- Carga de mallas/texturas y más luces.
+- Carga de glTF, materiales `.mtl` y más luces.
+- Instancing y liberación de assets por escena.
 - macOS y empaquetado de la distribución por plataforma.
 - Un detector de accesos concurrentes al `World` en modo debug.
 - Recarga de clases, solo si el curso la necesita de verdad.

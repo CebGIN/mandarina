@@ -160,6 +160,53 @@ Queda instalado pero desactivado; `listModules()` lo muestra con
 `enabled = false` hasta que se quite. Es intencional: conserva el id y permite
 ver qué falló, y su `onStop` se ejecuta al apagar.
 
+## Assets
+
+### `No se encontró el recurso de classpath`
+
+La ruta no existe bajo `src/main/resources`. Recuerda:
+
+- La ruta lógica empieza por `assets/` en la demo.
+- Usa `/`, no `\`.
+- El archivo debe estar en el módulo de Gradle que lo carga o en su classpath.
+- En `demo`, los recursos van en `demo/src/main/resources/assets/...`.
+
+### `No se pudo interpretar el OBJ`
+
+El mensaje incluye la línea. Causas típicas:
+
+- Índice de cara fuera de rango.
+- Cara con menos de 3 vértices.
+- `f` con formato raro (`4/5/6/7`).
+- Archivo vacío o solo comentarios.
+
+### `El archivo no es una imagen soportada`
+
+`ImageIO` no reconoce el contenido. Comprueba que el archivo no sea un SVG, un
+WebP o un PNG corrupto. Formatos soportados en esta versión: PNG, JPEG, GIF y BMP.
+
+### La textura se ve como un color plano
+
+El OBJ no tiene coordenadas `vt`, o las caras no las usan. `Assets` emite un
+aviso `no tiene coordenadas UV`. Añade `vt` y usa `v/vt` o `v/vt/vn` en las caras.
+
+### La textura se ve al revés
+
+`ImageLoader` voltea la imagen para que la fila 0 sea la inferior, como OpenGL.
+Si tu textura fue exportada con un convenio distinto, revisa las UV del OBJ. No
+cambies el volteo global sin comprobar todos los modelos.
+
+### `ImageIO` no está disponible en un runtime mínimo
+
+El proyecto usa el JDK completo. Si generas un runtime con `jlink`, incluye el
+módulo `java.desktop`.
+
+### Cambiar assets sin recompilar
+
+Usa `new Assets(new FileAssetSource(Path.of("mis-assets")))` y ejecuta la demo
+desde una carpeta que contenga esos archivos. `FileAssetSource` rechaza salir de
+la raíz con `..`.
+
 ## Diagnóstico rápido
 
 ```bash

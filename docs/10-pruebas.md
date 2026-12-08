@@ -21,7 +21,11 @@ la suite completa.
 | `engine/src/test/java/mandarina/core/CommandLineTest.java` | Flags, valores inválidos, switches |
 | `engine/src/test/java/mandarina/ecs/WorldTest.java` | Entidades, generaciones, componentes, consultas |
 | `engine/src/test/java/mandarina/math/Mat4Test.java` | Vectores, matrices, transformaciones |
+| `render/src/test/java/mandarina/render/ObjLoaderTest.java` | OBJ, triangulación, UV, normales, errores |
+| `render/src/test/java/mandarina/render/ImageLoaderTest.java` | PNG, RGBA, alfa y volteo vertical |
+| `render/src/test/java/mandarina/render/MeshRendererTest.java` | Modelo, tinte y compatibilidad |
 | `demo/src/test/java/demo/DemoRegistryTest.java` | El procesador generó el registro y se instala |
+| `demo/src/test/java/demo/DemoAssetsTest.java` | Crate/checker del classpath, caché y errores |
 | `demo/src/test/java/demo/OrbitSystemTest.java` | Integración ECS + bucle con un sistema real |
 
 ## 3. Tests deterministas
@@ -96,17 +100,20 @@ test de demo no compila. El registro se genera con:
 options.compilerArgs += ['-Amandarina.registryPackage=demo.registry']
 ```
 
-## 8. OpenGL
+## 8. OpenGL y assets
 
-Los tests del núcleo no abren ventana. El render se verifica manualmente con:
+Los tests del núcleo y de los cargadores no abren ventana. El render se verifica
+manualmente con:
 
 ```bash
 ./gradlew :demo:run --args='--frames 120'
 ```
 
-En un entorno sin pantalla, usa `--headless` para el bucle y deja el render para
-una máquina con servidor gráfico. La demo con ventana no forma parte de `test`
-para que la suite sea estable en CI y en SSH.
+La carga de OBJ/PNG se prueba en `ObjLoaderTest`, `ImageLoaderTest` y
+`DemoAssetsTest`, que no necesitan contexto gráfico. En un entorno sin pantalla,
+usa `--headless` para el bucle y deja el render para una máquina con servidor
+gráfico. La demo con ventana no forma parte de `test` para que la suite sea
+estable en CI y en SSH.
 
 ## 9. Cómo escribir un test nuevo
 

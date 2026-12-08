@@ -1,0 +1,20 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':engine')
+    implementation project(':render')
+
+    annotationProcessor project(':processor')
+}
+
+application {
+    mainClass = 'demo.DemoMain'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // El procesador genera un registro por módulo de Gradle. El paquete es
+    // explícito para que dos módulos no generen la misma clase.
+    options.compilerArgs += ['-Amandarina.registryPackage=demo.registry']
+}

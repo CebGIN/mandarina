@@ -1,0 +1,6 @@
+rootProject.name = 'mandarina'
+
+include 'engine'
+include 'processor'
+include 'render'
+include 'demo'

@@ -1,0 +1,136 @@
+package demo;
+
+import demo.systems.Orbit;
+import demo.registry.MandarinaRegistry;
+import mandarina.core.Cadence;
+import mandarina.core.CommandLine;
+import mandarina.core.ConfigurationException;
+import mandarina.core.Engine;
+import mandarina.core.EngineConfig;
+import mandarina.core.EngineLog;
+import mandarina.core.ModuleInfo;
+import mandarina.ecs.Entity;
+import mandarina.ecs.World;
+import mandarina.math.Transform;
+import mandarina.math.Vec3;
+import mandarina.render.Camera;
+import mandarina.render.CameraController;
+import mandarina.render.MeshRenderer;
+import mandarina.render.Renderer3D;
+import mandarina.render.WindowModule;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Demo de Mandarina: cubos orbitando, cámara orbital, pausa, escala de tiempo,
+ * paso manual, métricas y un sistema que entra y sale en caliente.
+ *
+ * <p>El objetivo no es lucir un motor 3D grande, sino demostrar el bucle: la
+ * simulación corre a paso fijo, el render va libre, y las piezas se pueden
+ * intercambiar sin tocar el núcleo.
+ */
+public final class DemoMain {
+
+    private static final int CUBES = 42;
+
+    private DemoMain() {
+    }
+
+    public static void main(String[] args) {
+        try {
+            run(args);
+        } catch (ConfigurationException e) {
+            EngineLog.error("demo", e.getMessage());
+            System.exit(2);
+        } catch (RuntimeException e) {
+            EngineLog.error("demo", "fallo inesperado", e);
+            System.exit(1);
+        }
+    }
+
+    private static void run(String[] args) {
+        EngineConfig base = EngineConfig.builder()
+                .window(1280, 720)
+                .vsync(true)
+                .build();
+
+        CommandLine.Options options = CommandLine.parse(args, base);
+        if (options.help()) {
+            System.out.print(CommandLine.help());
+            return;
+        }
+
+        EngineConfig config = options.config();
+        Engine engine = new Engine(config);
+        Camera camera = new Camera();
+        camera.setDistance(16);
+        engine.services().register(Camera.class, camera);
+
+        if (!config.headless()) {
+            engine.install(new WindowModule(config.windowWidth(), config.windowHeight(), config.vsync()));
+            engine.install(new CameraController());
+            engine.install(new DemoControls());
+            engine.install(new Renderer3D());
+        } else {
+            engine.install(new MetricsLogger());
+        }
+
+        // Registro generado en compilación por mandarina-processor. Instala
+        // OrbitSystem sin escanear el classpath.
+        MandarinaRegistry.install(engine);
+
+        if (options.list()) {
+            engine.validateConfiguration();
+            printModules(engine.listModules());
+            return;
+        }
+
+        populate(engine.world());
+        EngineLog.info("demo", "mundo con " + engine.world().entityCount() + " entidades; "
+                + (config.headless() ? "modo headless" : "ventana " + config.windowWidth() + "x" + config.windowHeight()));
+
+        long frames = engine.run();
+        EngineLog.info("demo", "terminado tras " + frames + " frames");
+    }
+
+    private static void populate(World world) {
+        Vec3[] palette = {
+                new Vec3(0.95f, 0.45f, 0.35f),
+                new Vec3(0.95f, 0.72f, 0.30f),
+                new Vec3(0.45f, 0.85f, 0.55f),
+                new Vec3(0.35f, 0.70f, 0.95f),
+                new Vec3(0.68f, 0.50f, 0.95f),
+                new Vec3(0.95f, 0.55f, 0.80f)
+        };
+
+        for (int i = 0; i < CUBES; i++) {
+            Entity entity = world.create();
+            float phase = (float) (i * 2.399963);
+            float radius = 2.4f + (i % 9) * 0.62f;
+            float height = ((i % 5) - 2) * 0.75f;
+            float speed = 0.22f + (i % 6) * 0.055f;
+            float size = 0.35f + (i % 4) * 0.07f;
+
+            Vec3 position = new Vec3(
+                    (float) Math.cos(phase) * radius,
+                    height,
+                    (float) Math.sin(phase) * radius
+            );
+            world.add(entity, new Transform(position, new Vec3(0, phase, 0), new Vec3(size, size, size)));
+            world.add(entity, new MeshRenderer(palette[i % palette.length]));
+            world.add(entity, new Orbit(radius, speed, phase, height));
+        }
+    }
+
+    private static void printModules(List<ModuleInfo> modules) {
+        System.out.println("Módulos instalados:");
+        for (ModuleInfo module : modules) {
+            System.out.printf(Locale.ROOT, "  %-14s prioridad=%4d  %-5s  %s%n",
+                    module.id(), module.priority(),
+                    module.cadence() == Cadence.FIXED ? "fijo" : "libre",
+                    module.enabled() ? "activo" : "desactivado");
+        }
+        System.out.println("Total: " + modules.size());
+    }
+}

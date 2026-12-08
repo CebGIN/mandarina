@@ -1,0 +1,78 @@
+# Mandarina
+
+Motor 3D mínimo en Java 21 cuyo protagonista es **el bucle**. Una sola lista de
+módulos ordenada por prioridad, simulación a paso fijo, render libre, pausa,
+escala de tiempo, paso manual, métricas y altas/bajas en caliente. El render 3D
+existe para demostrar que el bucle funciona, no al revés.
+
+## Requisitos
+
+- JDK 21 o superior.
+- Linux o Windows.
+- No hace falta instalar Gradle: el wrapper está incluido.
+
+El build fija `--release 21`, así que se puede compilar con un JDK más nuevo sin
+subir la versión mínima del proyecto.
+
+## Arranque rápido
+
+```bash
+./gradlew :demo:run                  # ventana con cubos orbitando
+./gradlew :demo:run --args='--frames 300'
+./gradlew :demo:run --args='--headless --frames 120 --hz 60'
+./gradlew test                       # toda la suite
+./gradlew build                      # JARs y distribución
+```
+
+En Windows:
+
+```bat
+gradlew.bat :demo:run
+```
+
+Controles de la demo: `Espacio` pausa, `.` avanza un paso, `+`/`-` cambia la
+escala de tiempo, `0` la reinicia, `R` añade o quita un sistema en caliente,
+`Esc` o `Q` cierran.
+
+## Estructura
+
+```
+engine/      núcleo sin LWJGL: bucle, ECS, matemática, servicios, configuración
+processor/   anotación @EngineModule y generador del registro en compilación
+render/      módulo LWJGL/OpenGL 3.3: ventana, cámara, cubos, overlay
+demo/        escena de cubos, sistemas y controles
+docs/        manual de referencia en español
+```
+
+El núcleo no depende de OpenGL. `render` es una pieza instalable más; se puede
+omitir y el bucle sigue funcionando (modo `--headless`).
+
+## Las ideas que sostienen el proyecto
+
+- **Un solo bucle.** Módulos y sistemas se agendan juntos; la prioridad decide
+  el orden y la cadencia se declara implementando una interfaz.
+- **Sin magia de classpath.** El procesador de anotaciones genera el registro en
+  compilación; no hay escaneo de directorios ni jars.
+- **Servicios tipados.** `EngineServices.require(...)` falla con un mensaje útil;
+  no hay bolsa global de objetos.
+- **ECS pragmático.** Entidades con generación, un almacén por tipo de
+  componente y consultas que devuelven instantáneas.
+- **Concurrencia explícita por prioridad.** Misma prioridad = paralelo; un tier
+  de una sola pieza corre en el hilo del bucle, que es lo que mantiene OpenGL
+  donde tiene que estar.
+- **Cambios en caliente sin recargar clases.** `add`, `remove` y `disable` se
+  aplican en la frontera de un frame.
+
+## Documentación
+
+El manual completo está en [`docs/`](docs/README.md). Empieza por
+[`docs/01-primer-proyecto.md`](docs/01-primer-proyecto.md) si vas a usar el
+motor, o por [`docs/03-el-bucle.md`](docs/03-el-bucle.md) si quieres entender lo
+que hace distinto a Mandarina.
+
+## Estado
+
+Primera versión funcional: bucle, ECS, procesador, matemática, render 3D mínimo,
+demo y tests. La recarga de clases en caliente no está implementada; el alta y
+baja de piezas sí. El render no carga modelos ni texturas: dibuja cubos con un
+shader con iluminación direccional.

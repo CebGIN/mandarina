@@ -1,0 +1,51 @@
+plugins {
+    id 'base'
+}
+
+allprojects {
+    group = 'mandarina'
+    version = '0.1.0'
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java-library'
+
+    // El proyecto fija Java 21 (API y bytecode). Se puede compilar con cualquier
+    // JDK 21 o superior; no se usa toolchain para no atar el build a una ruta de
+    // instalación concreta.
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 21
+    }
+
+    dependencies {
+        testImplementation platform(libs.junit.bom)
+        testImplementation libs.junit.jupiter
+        testRuntimeOnly libs.junit.platform.launcher
+    }
+
+    tasks.named('test') {
+        useJUnitPlatform()
+        testLogging {
+            events = ['failed', 'skipped']
+            exceptionFormat = 'full'
+        }
+    }
+
+    tasks.withType(Javadoc).configureEach {
+        options.encoding = 'UTF-8'
+        // La documentación de la API está escrita a mano y el manual vive en
+        // docs/. No convertimos "falta un @param" en ruido de build, pero sí
+        // mantenemos la validación de HTML y referencias.
+        options.addStringOption('Xdoclint:all,-missing', '-quiet')
+    }
+}

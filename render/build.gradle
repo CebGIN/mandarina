@@ -1,0 +1,17 @@
+dependencies {
+    api project(':engine')
+
+    api platform(libs.lwjgl.bom)
+    api libs.lwjgl
+    api libs.lwjgl.glfw
+    api libs.lwjgl.opengl
+
+    // Nativos para Linux y Windows. Se declaran ambos para que el mismo
+    // classpath (y el distZip) arranque en los dos sistemas sin elegir a mano.
+    def lwjglVersion = libs.versions.lwjgl.get()
+    ['linux', 'windows'].each { os ->
+        runtimeOnly "org.lwjgl:lwjgl:${lwjglVersion}:natives-${os}"
+        runtimeOnly "org.lwjgl:lwjgl-glfw:${lwjglVersion}:natives-${os}"
+        runtimeOnly "org.lwjgl:lwjgl-opengl:${lwjglVersion}:natives-${os}"
+    }
+}

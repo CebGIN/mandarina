@@ -1,0 +1,410 @@
+# Referencia de API
+
+Firmas públicas de esta versión. Los paquetes se indican entre paréntesis.
+
+## Núcleo (`mandarina.core`)
+
+### `Engine`
+
+```java
+public final class Engine implements EngineControl
+
+Engine(EngineConfig config)
+
+Engine install(Module module)
+void add(Module module)
+boolean remove(String id)
+boolean hasModule(String id)
+void start()
+void stop()
+FrameReport tick(double frameDeltaSeconds)
+long run()
+long run(long maxFrames)
+
+void requestShutdown()
+boolean isPaused()
+void pause()
+void resume()
+void togglePause()
+void timeScale(double scale)
+double timeScale()
+void stepOnce()
+
+EngineConfig config()
+EngineServices services()
+World world()
+Metrics metrics()
+long frameIndex()
+List<ModuleInfo> listModules()
+void validateConfiguration()
+```
+
+`install` solo antes de arrancar; `add` es la vía en caliente. `tick` arranca el
+motor si hace falta. `run()` usa `frameLimit()` y `targetHz()` de la
+configuración.
+
+### `EngineConfig`
+
+```java
+public final class EngineConfig
+
+static Builder builder()
+static EngineConfig defaults()
+
+double fixedStepSeconds()
+int maxCatchUpSteps()
+double initialTimeScale()
+boolean startPaused()
+boolean metricsEnabled()
+long frameLimit()
+double targetHz()
+int windowWidth()
+int windowHeight()
+boolean vsync()
+boolean headless()
+Optional<ModuleSettings> settingsFor(String id)
+Map<String, ModuleSettings> moduleSettings()
+Builder toBuilder()
+
+record ModuleSettings(boolean enabled, Integer priority)
+```
+
+Builder: `fixedStep`, `maxCatchUpSteps`, `timeScale`, `startPaused`, `metrics`,
+`frameLimit`, `targetHz`, `window`, `vsync`, `headless`, `enable`, `disable`,
+`priority`, `build`.
+
+Valores por defecto: paso `1/60`, tope `8`, escala `1`, sin pausa, métricas
+activas, sin límite de frames, sin Hz objetivo, ventana `1280x720`, vsync
+activo, no headless.
+
+### `CommandLine`
+
+```java
+static Options parse(String[] args, EngineConfig base)
+static String help()
+
+record Options(EngineConfig config, boolean help, boolean list)
+```
+
+### `EngineServices`
+
+```java
+public final class EngineServices
+
+<T> void register(Class<T> type, T implementation)
+<T> T require(Class<T> type)
+<T> T require(Class<T> type, String requestedBy)
+<T> Optional<T> find(Class<T> type)
+Set<Class<?>> available()
+boolean contains(Class<?> type)
+```
+
+### `EngineControl`
+
+```java
+void requestShutdown()
+boolean isPaused()
+void pause()
+void resume()
+default void togglePause()
+void timeScale(double scale)
+double timeScale()
+void stepOnce()
+void add(Module module)
+boolean remove(String id)
+boolean hasModule(String id)
+```
+
+### Módulos y contextos
+
+```java
+interface Module {
+    default void onStart(EngineServices services)
+    default void onStop()
+}
+
+interface FixedStep extends Module {
+    void onFixedStep(StepContext step)
+}
+
+interface FreeStep extends Module {
+    void onFrame(FrameContext frame)
+}
+
+record StepContext(long frame, int step, int steps,
+                   double deltaSeconds, double alpha)
+
+record FrameContext(long frame, double frameDeltaSeconds, double alpha,
+                    double elapsedSeconds, boolean paused, double timeScale)
+
+record FrameReport(long frame, int steps, int calls, double alpha, boolean paused)
+
+enum Cadence { FIXED, FREE }
+
+record ModuleInfo(String id, int priority, Cadence cadence, boolean enabled)
+```
+
+### `@EngineModule`
+
+```java
+@Retention(RUNTIME) @Target(TYPE)
+@interface EngineModule {
+    String id();
+    int priority() default 0;
+    boolean autoInstall() default true;
+}
+```
+
+### `Metrics`
+
+```java
+Snapshot snapshot()
+boolean timingEnabled()
+
+record ModuleSample(String id, long calls, long failures,
+                    double lastMillis, double averageMillis, double maxMillis)
+
+record Snapshot(long frames, long totalSteps, double lastFrameMillis, double fps,
+                double alpha, int lastSteps, boolean paused,
+                List<ModuleSample> modules)
+```
+
+### Errores
+
+```java
+class EngineException extends RuntimeException
+final class ConfigurationException extends EngineException
+final class MissingServiceException extends EngineException {
+    Class<?> requested()
+}
+```
+
+### `EngineLog`
+
+```java
+static void redirect(PrintStream out, PrintStream err)
+static void setQuiet(boolean quiet)
+static void info(String tag, String message)
+static void warn(String tag, String message)
+static void error(String tag, String message)
+static void error(String tag, String message, Throwable cause)
+```
+
+## ECS (`mandarina.ecs`)
+
+### `Entity`
+
+```java
+record Entity(int id, int generation)
+```
+
+### `World`
+
+```java
+Entity create()
+void destroy(Entity entity)
+boolean isAlive(Entity entity)
+int entityCount()
+
+<T> void add(Entity entity, Class<T> type, T component)
+<T> void add(Entity entity, T component)
+<T> T get(Entity entity, Class<T> type)
+<T> Optional<T> find(Entity entity, Class<T> type)
+<T> T require(Entity entity, Class<T> type)
+<T> boolean has(Entity entity, Class<T> type)
+<T> T remove(Entity entity, Class<T> type)
+
+List<Entity> query(Class<?>... componentTypes)
+List<Entity> entities()
+Set<Class<?>> componentTypes()
+int componentCount(Class<?> type)
+void clear()
+```
+
+`query` devuelve una instantánea inmutable. `add` reemplaza. El mundo no es
+seguro entre hilos.
+
+### `EntitySystem`
+
+```java
+interface EntitySystem extends Module {
+    void onFixedStep(World world, StepContext step)
+}
+```
+
+### `MissingComponentException`
+
+`RuntimeException` con el `Entity` y el tipo que faltaban en el mensaje.
+
+## Matemática (`mandarina.math`)
+
+### `Vec3`
+
+```java
+record Vec3(float x, float y, float z)
+static final Vec3 ZERO, ONE, UP
+add, sub, scale(float), mul(Vec3), negate, dot, cross,
+lengthSquared, length, normalize, lerp(Vec3, float), withY(float)
+```
+
+### `Vec4`
+
+```java
+record Vec4(float x, float y, float z, float w)
+static final Vec4 ZERO
+xyz(), add, scale, dot
+```
+
+### `Mat4`
+
+```java
+static Mat4 identity()
+static Mat4 translation(Vec3)
+static Mat4 scale(Vec3) / scale(float)
+static Mat4 rotationX(float radians)
+static Mat4 rotationY(float radians)
+static Mat4 rotationZ(float radians)
+static Mat4 perspective(float fovYRadians, float aspect, float near, float far)
+static Mat4 lookAt(Vec3 eye, Vec3 center, Vec3 up)
+
+Mat4 multiply(Mat4 other)
+Vec3 transformPoint(Vec3 point)
+Vec3 transformDirection(Vec3 direction)
+float get(int row, int column)
+float[] toArray()    // column-major
+```
+
+### `Transform`
+
+```java
+final class Transform {
+    public Vec3 position;
+    public Vec3 rotation; // Euler, radianes
+    public Vec3 scale;
+    Transform()
+    Transform(Vec3 position)
+    Transform(Vec3 position, Vec3 rotation, Vec3 scale)
+    Mat4 toMatrix() // T * Ry * Rx * Rz * S
+}
+```
+
+## Render (`mandarina.render`)
+
+### `WindowModule`
+
+```java
+WindowModule(int width, int height, boolean vsync)
+WindowModule(int width, int height, boolean vsync, String title)
+```
+
+### `Window`
+
+```java
+Window(int width, int height, String title, boolean vsync)
+long handle()
+int width()
+int height()
+void pollEvents()
+boolean shouldClose()
+boolean isKeyDown(int key)
+boolean wasKeyPressed(int key)
+boolean isMouseDown(int button)
+float mouseDeltaX()
+float mouseDeltaY()
+float scrollDelta()
+void setTitle(String title)
+void endFrame()
+void close()
+```
+
+### `Camera`
+
+```java
+Vec3 position()
+Mat4 view()
+Mat4 projection(float aspect)
+void orbit(float deltaYaw, float deltaPitch)
+void zoom(float amount)
+void setTarget(Vec3 target)
+void setDistance(float distance)
+float distance()
+Vec3 target()
+```
+
+### `Renderer3D`
+
+```java
+final class Renderer3D implements FreeStep
+@EngineModule(id = "render", priority = 1000, autoInstall = false)
+```
+
+Dibuja entidades con `Transform` y `MeshRenderer`. No crea la ventana.
+
+### `MeshRenderer`
+
+```java
+record MeshRenderer(Vec3 color) // canales en [0, 1]
+```
+
+### `CameraController`
+
+```java
+@EngineModule(id = "camera", priority = 900, autoInstall = false)
+final class CameraController implements FreeStep
+```
+
+### `Mesh`
+
+```java
+static Mesh cube()
+void draw()
+void close()
+```
+
+### `ShaderProgram`
+
+```java
+ShaderProgram(String vertexSource, String fragmentSource)
+void use()
+void set(String name, Mat4 matrix)
+void set(String name, Vec3 vector)
+void set(String name, float value)
+void set2f(String name, float x, float y)
+void set(String name, int value)
+void close()
+```
+
+### `TextOverlay`
+
+```java
+TextOverlay()
+void draw(int width, int height, List<String> lines)
+void close()
+```
+
+### `GlException`
+
+`RuntimeException` para fallos de GLFW/OpenGL/shaders.
+
+## Procesador (`mandarina.processor`)
+
+```java
+final class EngineModuleProcessor extends AbstractProcessor
+static final String REGISTRY_PACKAGE = "mandarina.registryPackage"
+static final String DEFAULT_REGISTRY_PACKAGE = "mandarina.registry"
+```
+
+Genera `<paquete>.MandarinaRegistry` con:
+
+```java
+public static void install(Engine engine)
+```
+
+## Reglas de compatibilidad
+
+- La API pública de esta versión es la descrita arriba.
+- Los campos públicos de `Transform` son mutables a propósito: los sistemas
+  actualizan posición y rotación sin crear un objeto por componente.
+- `World`, `Engine` y `EngineConfig` no son serializables.
+- No hay garantía de compatibilidad binaria entre versiones; el proyecto está en
+  `0.1.0`.

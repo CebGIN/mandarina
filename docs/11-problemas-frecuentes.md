@@ -1,0 +1,172 @@
+# Problemas frecuentes
+
+## Arranque y ventana
+
+### `No se pudo inicializar GLFW`
+
+No hay servidor gráfico accesible. En Linux puede faltar `DISPLAY`, o estar en
+una sesión SSH sin X11 forwarding. Soluciones:
+
+- Ejecuta en una sesión gráfica.
+- Usa `--headless` para el bucle sin ventana.
+- En CI, `xvfb-run ./gradlew :demo:run --args='--frames 60'`.
+
+### `No se pudo crear la ventana OpenGL 3.3`
+
+GLFW arrancó, pero no pudo crear un contexto core 3.3. Causas típicas:
+
+- Driver OpenGL antiguo o genérico (mesa software incompleto).
+- Sesión remota sin aceleración.
+- Windows sin drivers del fabricante.
+
+Comprueba `glxinfo`/`glxgears` en Linux o los drivers en Windows. Como último
+recurso, `--headless`.
+
+### La ventana se abre pero no se ve nada
+
+- ¿Está `render` activo? `--list`.
+- ¿Se pasó `--disable render` o `--disable window`?
+- ¿El renderer falló en `onStart`? Revisa el log: el motor lo desactiva y sigue.
+- ¿El mundo tiene entidades con `Transform` y `MeshRenderer`?
+- ¿La cámara está mirando al objetivo? `Camera.setDistance` y `setTarget`.
+
+### `WARNING: ... restricted method ... --enable-native-access`
+
+Es un aviso de JDK 24+ por LWJGL usando JNI. No impide ejecutar. En JDK 25 se
+puede silenciar con:
+
+```bash
+JAVA_TOOL_OPTIONS=--enable-native-access=ALL-UNNAMED ./gradlew :demo:run
+```
+
+El proyecto fija API 21; el aviso depende del JDK que ejecute, no del código.
+
+## Configuración
+
+### `La configuración menciona módulos que no existen`
+
+Un `--disable`, `--enable` o `--priority` usa un id que no se instaló. El error
+lista los ids conocidos. Causas:
+
+- Typo en el id.
+- La pieza tiene `autoInstall = false` y no se instaló a mano.
+- El registro generado no incluye esa pieza (¿paquete mal configurado?).
+
+### `La prioridad X mezcla módulos de paso fijo y libres`
+
+Dos piezas con la misma prioridad declaran cadencias distintas. Cambia una
+prioridad en la anotación o con `--priority id=N`. La regla existe para que
+"misma prioridad = paralelo" signifique una sola cosa.
+
+### `Ya hay un módulo con id`
+
+Dos instancias con el mismo `@EngineModule(id = ...)`. Los ids son únicos por
+motor. Revisa el registro generado y las instalaciones manuales.
+
+### El flag no hace nada
+
+Los flags desconocidos son error, no se ignoran. Si el flag es válido pero la
+pieza no existe, falla `validateConfiguration`. Si el flag es válido y la pieza
+existe, revisa `--list` para ver prioridad y estado.
+
+## Módulos
+
+### Un módulo no se ejecuta nunca
+
+1. `--list`: ¿está instalado y activo?
+2. ¿Está en pausa? Los `FixedStep` no avanzan; los `FreeStep` sí.
+3. ¿Su prioridad mezcla cadencia? El motor habría fallado.
+4. ¿Se desactivó por una excepción? Busca `lanzó una excepción` en el log.
+5. ¿Es un `FixedStep` y el frame no acumula suficiente tiempo? Con `fixedStep =
+   1/60` y un `tick(0.001)`, puede pasar varios frames sin paso.
+6. ¿La configuración lo desactivó? `--disable`.
+
+### `no implementa FixedStep, FreeStep ni EntitySystem`
+
+La clase tiene `@EngineModule` pero no declara cadencia. Implementa una de las
+tres interfaces.
+
+### `no puede ser de paso fijo y libre a la vez`
+
+Una clase implementa `FixedStep` y `FreeStep`. Elige una. Un `EntitySystem` ya
+es de paso fijo; no lo combines con `FreeStep`.
+
+### `No hay servicio registrado para...`
+
+Falta un `services.register(...)` o el módulo que lo registra arranca después.
+El mensaje enumera los servicios disponibles. El orden de arranque es por
+prioridad; `WindowModule` (0) registra `Window` antes de que el renderer (1000)
+lo pida.
+
+### El procesador no genera el registro
+
+- ¿El módulo de Gradle tiene `annotationProcessor project(':processor')`?
+- ¿Se pasó `-Amandarina.registryPackage=...`?
+- ¿La clase es pública, concreta, de nivel superior y con constructor público
+  sin argumentos?
+- ¿Tiene `autoInstall = false`? Entonces no se genera: es manual.
+- ¿Dos módulos de Gradle usan el mismo paquete de registro? Las clases generadas
+  colisionan.
+
+### `cannot find symbol: MandarinaRegistry`
+
+El registro no se generó o el paquete configurado no coincide con el import.
+Revisa la salida de compilación; el procesador avisa cuando genera el registro.
+
+## ECS
+
+### `La entidad ... no está viva`
+
+Se usa una `Entity` después de `destroy`, o se construyó a mano con un id que no
+existe. Usa `world.isAlive(entity)` antes de operar, o guarda la entidad viva.
+
+### El componente no aparece
+
+- Se añadió con un tipo distinto del que se consulta (`add(e, Position.class,
+  ...)` vs `get(e, Posicion.class)`).
+- La entidad se destruyó y el id se recicló con otra generación.
+- Se consulta una interfaz, pero se registró la clase concreta.
+
+El tipo es la clave exacta. Para interfaces, usa la sobrecarga con `Class<T>`.
+
+### Consultar mientras se modifica
+
+`query` devuelve una instantánea: puedes destruir o añadir componentes durante
+el bucle. Lo que no debes hacer es asumir que las entidades de la lista siguen
+vivas; comprueba con `isAlive` si el sistema destruye.
+
+## Bucle
+
+### El juego va a tirones
+
+- Mide con el overlay o `Metrics.snapshot()`.
+- Un frame demasiado largo descarta tiempo y avisa; sube `--max-steps` o baja el
+  coste por frame.
+- El render libre puede ir más rápido que la simulación; sin interpolación, los
+  objetos se mueven a saltos de `fixedStep`. Usa `alpha` si necesitas suavizar.
+- En headless sin `--hz`, el bucle corre lo más rápido posible; no es una medida
+  de rendimiento real.
+
+### `--frames` no termina
+
+- ¿Se pasó un valor negativo distinto de `-1`? La configuración lo rechaza.
+- ¿El motor está en pausa? Los frames siguen contando; debería terminar.
+- ¿Se llamó a `run()` sin límite y nadie pide apagado? Es el comportamiento
+  normal: `run()` bloquea hasta `requestShutdown`.
+
+### El módulo que falló sigue en la lista
+
+Queda instalado pero desactivado; `listModules()` lo muestra con
+`enabled = false` hasta que se quite. Es intencional: conserva el id y permite
+ver qué falló, y su `onStop` se ejecuta al apagar.
+
+## Diagnóstico rápido
+
+```bash
+./gradlew :demo:run --args='--list'
+./gradlew :demo:run --args='--headless --frames 120 --hz 60'
+./gradlew test --tests 'mandarina.core.EngineLoopTest'
+```
+
+Si el problema es de orden o tiempo, reproduce con `tick(dt)` en un test: es la
+forma más rápida de ver la secuencia exacta de llamadas.

@@ -1,0 +1,197 @@
+# Decisiones de diseño
+
+Este capítulo registra las decisiones que más forma dan al motor, las
+alternativas que se descartaron y el coste de cada elección.
+
+## 1. Un solo bucle
+
+**Decisión:** módulos y sistemas comparten una lista ordenada por prioridad.
+
+**Alternativa descartada:** dos bucles (motor y juego) o un scheduler dentro del
+`World`.
+
+**Motivo:** intercambiar cualquier pieza es la misma operación, y el orden es
+visible en un solo lugar.
+
+**Coste:** un sistema ECS y un módulo de ventana compiten por la misma escala de
+prioridades; hay que elegir valores con criterio.
+
+## 2. Cadencia por interfaz, no por anotación
+
+**Decisión:** `FixedStep`, `FreeStep` y `EntitySystem`; la anotación solo lleva
+id, prioridad y `autoInstall`.
+
+**Alternativa descartada:** `@EngineModule(frequencyHz, fixedStepSeconds,
+maxCatchUpSteps, ...)`.
+
+**Motivo:** la cadencia es comportamiento, no metadato. Una anotación con cinco
+números numéricos era fácil de configurar mal y difícil de leer. El tope de
+recuperación y el paso fijo son globales del bucle, no de cada módulo.
+
+**Coste:** una clase que quisiera dos cadencias necesita dos piezas o una
+decisión explícita; el motor lo prohíbe para que un tier tenga un solo
+significado.
+
+## 3. Misma prioridad = paralelo
+
+**Decisión:** las piezas de un tier pueden correr a la vez; el motor espera a
+todo el tier antes del siguiente.
+
+**Alternativa descartada:** paralelismo opt-in por anotación o por API.
+
+**Motivo:** la prioridad ya expresa intención. Si dos piezas comparten prioridad,
+el autor está diciendo "pueden ir juntas"; si no, les da prioridades distintas.
+
+**Coste:** dos sistemas del mismo tier que comparten datos producen una carrera
+que el motor no detecta. La documentación lo repite y las métricas ayudan a
+diagnosticar, pero no hay detector.
+
+## 4. Tier de una pieza en el hilo del bucle
+
+**Decisión:** un tier con una sola pieza se ejecuta en el hilo que llama a
+`tick`; dos o más van a workers.
+
+**Alternativa descartada:** enviar todo al pool y hacer que el renderer se
+"fije" al hilo principal con una anotación.
+
+**Motivo:** resuelve OpenGL sin excepciones ni metadatos nuevos. El renderer va
+solo en la prioridad 1000 y por construcción corre en el hilo correcto.
+
+**Coste:** si alguien añade otra pieza a la prioridad 1000, el renderer deja de
+estar solo y el contexto GL puede acabar en otro hilo. Es una regla que hay que
+conocer; está documentada y visible en la demo.
+
+## 5. Render fuera del núcleo
+
+**Decisión:** `render` es un módulo de Gradle separado; `engine` no depende de
+LWJGL.
+
+**Alternativa descartada:** meter LWJGL en `engine` para simplificar el build.
+
+**Motivo:** el bucle, el ECS y las métricas se pueden usar en headless, en un
+servidor o en una práctica sin ventana. Además demuestra que el render es una
+pieza instalable, no el centro del motor.
+
+**Coste:** un módulo de Gradle más y dos artefactos que coordinar.
+
+## 6. Sin escaneo de classpath
+
+**Decisión:** el procesador de anotaciones genera un registro en compilación; el
+arranque llama a `MandarinaRegistry.install(engine)`.
+
+**Alternativa descartada:** recorrer `java.class.path` y hacer `Class.forName`.
+
+**Motivo:** el escaneo era lento, frágil al empaquetar y tenía un modo de fallo
+silencioso (un módulo fuera del prefijo simplemente no existía). El registro
+generado usa `new` directo, sin reflexión de descubrimiento, y falla en
+compilación si una pieza está mal.
+
+**Coste:** hay que configurar el procesador y el paquete del registro por módulo
+de Gradle. Las piezas con dependencias de constructor se instalan a mano.
+
+## 7. Servicios tipados
+
+**Decisión:** `EngineServices` con `register`/`require`/`find`.
+
+**Alternativa descartada:** un `Map<Class<?>, Object>` global con `get`.
+
+**Motivo:** `require` falla con un mensaje que dice qué falta y qué hay; no hay
+`null` silencioso. El registro es explícito y se puede listar.
+
+**Coste:** sigue siendo un service locator; para dependencias obligatorias se
+recomienda el constructor y la instalación manual.
+
+## 8. ECS de mapa por tipo
+
+**Decisión:** un almacén por tipo de componente, indexado por id de entidad.
+
+**Alternativa descartada:** arquetipos o componentes en un array por entidad.
+
+**Motivo:** es fácil de leer, de depurar y de explicar; para cientos o miles de
+entidades es suficiente.
+
+**Coste:** las consultas recorren todas las entidades; no hay optimización por
+combinación de componentes. Si el perfil lo pide, se puede añadir un índice sin
+cambiar la API.
+
+## 9. Consultas como instantáneas
+
+**Decisión:** `query` devuelve una lista inmutable de entidades.
+
+**Alternativa descartada:** iteradores vivos que reflejan cambios del mundo.
+
+**Motivo:** se puede destruir o modificar durante el recorrido sin
+`ConcurrentModificationException` ni resultados a medio construir.
+
+**Coste:** una asignación por consulta y la posibilidad de iterar una entidad que
+murió durante el frame; el sistema debe comprobar `isAlive` si destruye.
+
+## 10. Matemática propia
+
+**Decisión:** `Vec3`, `Vec4`, `Mat4` y `Transform` en el núcleo, sin JOML.
+
+**Alternativa descartada:** JOML, la opción habitual en LWJGL.
+
+**Motivo:** el motor necesita muy poco; una dependencia menos y material
+didáctico. Los tests numéricos cubren lo que usa el renderer.
+
+**Coste:** hay que mantener y probar la matemática; si el proyecto crece, JOML se
+puede adoptar adaptando `Transform` y el renderer.
+
+## 11. Nativos para Linux y Windows
+
+**Decisión:** el módulo `render` declara los nativos de LWJGL para ambos
+sistemas en el classpath de runtime.
+
+**Motivo:** el mismo `distZip` arranca en los dos sin elegir a mano; no hay
+código específico de plataforma.
+
+**Coste:** el artefacto pesa más. macOS queda fuera de esta versión, aunque añadir
+sus clasificadores es mecánico.
+
+## 12. Errores de módulo: desactivar y seguir
+
+**Decisión:** una `Exception` en una actualización desactiva ese módulo; el resto
+sigue. Un `Error` sale del bucle, pero `run()` ejecuta `stop()` en `finally`.
+
+**Alternativa descartada:** abortar todo ante la primera excepción.
+
+**Motivo:** un fallo en un sistema no debe apagar la ventana ni impedir que los
+demás se apaguen ordenadamente. El módulo fallido recibe su `onStop`.
+
+**Coste:** el motor sigue con un estado potencialmente incompleto; el log y las
+métricas de fallos son la señal. Es una decisión para una herramienta de curso,
+no para un servidor de producción.
+
+## 13. Sin recarga de clases
+
+**Decisión:** se añaden y quitan instancias en caliente, pero no se recargan
+clases.
+
+**Alternativa descartada:** classloader aislado y recarga de bytecode.
+
+**Motivo:** el 90% del valor de "caliente" para el curso está en intercambiar
+sistemas y módulos sin reiniciar; la recarga de clases añade una complejidad que
+no se justifica en la primera versión.
+
+**Coste:** para cambiar el código de una pieza hay que recompilar y reiniciar.
+
+## 14. Documentación en español, código en inglés
+
+**Decisión:** identificadores y API en inglés; Javadoc, manual, logs y mensajes
+de error en español.
+
+**Motivo:** el código sigue las convenciones habituales de Java y el material del
+curso se lee en español.
+
+**Coste:** hay que mantener dos registros; los mensajes de error en español no
+coinciden con las búsquedas en inglés de la documentación de Java/LWJGL.
+
+## Pendientes razonables
+
+- Interpolación de render usando `alpha` (el dato ya está expuesto).
+- Índice de consultas si el perfil lo pide.
+- Carga de mallas/texturas y más luces.
+- macOS y empaquetado de la distribución por plataforma.
+- Un detector de accesos concurrentes al `World` en modo debug.
+- Recarga de clases, solo si el curso la necesita de verdad.

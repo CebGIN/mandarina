@@ -1,0 +1,2 @@
+// Núcleo sin dependencias externas: bucle, ECS, matemática, servicios y
+// configuración. LWJGL vive en :render, nunca aquí.

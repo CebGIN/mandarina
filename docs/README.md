@@ -1,0 +1,60 @@
+# Manual de Mandarina
+
+Este directorio es el manual de referencia del motor. Está escrito para
+consultarse, no para leerse de corrido: cada capítulo cubre una pieza y enlaza
+con las demás.
+
+## Índice
+
+1. [Primer proyecto](01-primer-proyecto.md) — arrancar, compilar y crear un módulo.
+2. [Arquitectura](02-arquitectura.md) — qué hay en cada módulo de Gradle y por qué.
+3. [El bucle](03-el-bucle.md) — tiempo, orden, concurrencia, pausa y métricas.
+4. [Módulos y sistemas](04-modulos-y-sistemas.md) — contrato, ciclo de vida y registro.
+5. [ECS](05-ecs.md) — entidades, componentes, consultas y sistemas.
+6. [Servicios](06-servicios.md) — dependencias tipadas entre piezas.
+7. [Configuración y CLI](07-configuracion-y-cli.md) — `EngineConfig` y flags.
+8. [Render](08-render.md) — ventana, OpenGL, cámara, cubos y overlay.
+9. [Matemática](09-matematica.md) — vectores, matrices y transformaciones.
+10. [Pruebas](10-pruebas.md) — cómo se verifica el motor y cómo escribir tests.
+11. [Problemas frecuentes](11-problemas-frecuentes.md) — errores típicos y su causa.
+12. [Referencia de API](12-referencia-api.md) — firmas y contratos.
+13. [Decisiones de diseño](13-decisiones-de-diseno.md) — por qué el motor es así.
+
+## Estado de esta versión
+
+| Pieza | Estado |
+|---|---|
+| Bucle, prioridades, cadencias, paralelismo por tier | Implementado |
+| Pausa, escala de tiempo, paso manual, métricas | Implementado |
+| Altas y bajas en caliente | Implementado, sin recarga de clases |
+| ECS con generaciones y consultas por tipo | Implementado |
+| Registro generado por procesador de anotaciones | Implementado |
+| Servicios tipados | Implementado |
+| Render 3D mínimo (cubos, cámara, overlay) | Implementado |
+| Matemática propia (`Vec3`, `Vec4`, `Mat4`, `Transform`) | Implementado |
+| Linux y Windows | Soportado; nativos declarados para ambos |
+| Interpolación de render | Alpha expuesto, no aplicado por el motor |
+
+## Convenciones del manual
+
+- Los fragmentos de código son compilables contra este repositorio salvo que se
+  indique lo contrario.
+- `Módulo` es una pieza del motor o del bucle; `Sistema` es un módulo de lógica
+  ECS que recibe un `World`. `World` es el estado del juego.
+- Las rutas de código se escriben desde la raíz del repositorio.
+- Los comandos usan `./gradlew`; en Windows, `gradlew.bat`.
+
+## Mapa de dependencias
+
+```mermaid
+graph TD
+    demo[demo] --> engine[engine]
+    demo --> render[render]
+    demo -. annotationProcessor .-> processor[processor]
+    render --> engine
+    processor --> engine
+```
+
+El flujo de dependencias va siempre hacia el núcleo. `engine` no conoce `render`
+ni la demo, y `render` no conoce la demo. El procesador solo lee la anotación del
+núcleo y genera código; no se ejecuta en runtime.

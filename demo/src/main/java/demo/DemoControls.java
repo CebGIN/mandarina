@@ -7,61 +7,61 @@ import mandarina.core.EngineModule;
 import mandarina.core.EngineServices;
 import mandarina.core.FreeStep;
 import mandarina.core.FrameContext;
-import mandarina.render.Window;
-import org.lwjgl.glfw.GLFW;
+import mandarina.input.Input;
 
 import java.util.Locale;
 
 /**
- * Controles de la demo:
+ * Controles de la demo, consultados por acción y no por código de tecla:
  *
  * <ul>
- *   <li>Espacio: pausa/reanuda la simulación.</li>
- *   <li>Punto: avanza un paso fijo mientras está en pausa.</li>
- *   <li>+ / -: cambia la escala de tiempo; 0 la vuelve a 1.</li>
- *   <li>R: añade o quita {@link SpinSystem} en caliente.</li>
- *   <li>Esc o Q: cierra.</li>
+ *   <li>{@code pause}: pausa/reanuda la simulación.</li>
+ *   <li>{@code step}: avanza un paso fijo mientras está en pausa.</li>
+ *   <li>{@code scale.up} / {@code scale.down}: cambia la escala de tiempo.</li>
+ *   <li>{@code scale.reset}: vuelve a 1.</li>
+ *   <li>{@code toggle.spin}: añade o quita {@link SpinSystem} en caliente.</li>
+ *   <li>{@code quit}: cierra.</li>
  * </ul>
+ *
+ * <p>El mapa de acciones se define en {@code DemoMain}; aquí solo se consume el
+ * servicio {@link Input}.
  */
 @EngineModule(id = "controls", priority = 950, autoInstall = false)
 public final class DemoControls implements FreeStep {
 
-    private Window window;
+    private Input input;
     private EngineControl control;
 
     @Override
     public void onStart(EngineServices services) {
-        window = services.require(Window.class, "controls");
+        input = services.require(Input.class, "controls");
         control = services.require(EngineControl.class, "controls");
         EngineLog.info("demo", "controles: espacio=pausa, .=paso, +/-=escala, R=giro en caliente, Esc=salir");
     }
 
     @Override
     public void onFrame(FrameContext frame) {
-        if (window.wasKeyPressed(GLFW.GLFW_KEY_SPACE)) {
+        if (input.wasPressed("pause")) {
             control.togglePause();
             EngineLog.info("demo", control.isPaused() ? "simulación en pausa" : "simulación reanudada");
         }
-        if (window.wasKeyPressed(GLFW.GLFW_KEY_PERIOD)) {
+        if (input.wasPressed("step")) {
             control.stepOnce();
             EngineLog.info("demo", "un paso fijo");
         }
-        if (window.wasKeyPressed(GLFW.GLFW_KEY_EQUAL)
-                || window.wasKeyPressed(GLFW.GLFW_KEY_KP_ADD)) {
+        if (input.wasPressed("scale.up")) {
             setScale(control.timeScale() * 1.25);
         }
-        if (window.wasKeyPressed(GLFW.GLFW_KEY_MINUS)
-                || window.wasKeyPressed(GLFW.GLFW_KEY_KP_SUBTRACT)) {
+        if (input.wasPressed("scale.down")) {
             setScale(control.timeScale() / 1.25);
         }
-        if (window.wasKeyPressed(GLFW.GLFW_KEY_0)) {
+        if (input.wasPressed("scale.reset")) {
             setScale(1.0);
         }
-        if (window.wasKeyPressed(GLFW.GLFW_KEY_R)) {
+        if (input.wasPressed("toggle.spin")) {
             toggleSpin();
         }
-        if (window.wasKeyPressed(GLFW.GLFW_KEY_ESCAPE)
-                || window.wasKeyPressed(GLFW.GLFW_KEY_Q)) {
+        if (input.wasPressed("quit")) {
             control.requestShutdown();
         }
     }

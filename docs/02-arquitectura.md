@@ -16,7 +16,7 @@ graph TD
 |---|---|---|
 | `engine` | Bucle, ECS, matemática, servicios, configuración, logging | Solo el JDK |
 | `processor` | `@EngineModule` se lee desde `engine`; genera el registro | `engine` |
-| `render` | LWJGL/GLFW/OpenGL, ventana, cámara, cubos, overlay | `engine` |
+| `render` | LWJGL/GLFW/OpenGL, ventana, entrada por acciones, cámara, cubos, overlay | `engine` |
 | `collision` | AABB/OBB, raycast, triggers y `moveAndSlide` | `engine` |
 | `demo` | Escena, sistemas y controles | `engine`, `render`, procesador |
 
@@ -34,6 +34,8 @@ sus servicios, instala sus piezas y llama a `run()`:
 Engine engine = new Engine(config);
 engine.services().register(Camera.class, camera);
 engine.install(new WindowModule(...));
+engine.install(new InputModule(inputMap));
+engine.install(new OrbitCameraController());
 engine.install(new Renderer3D());
 MandarinaRegistry.install(engine);
 engine.run();

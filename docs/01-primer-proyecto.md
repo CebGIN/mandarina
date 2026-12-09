@@ -178,3 +178,5 @@ ids son los de `@EngineModule(id = ...)`; un id desconocido es un error.
 - [Módulos y sistemas](04-modulos-y-sistemas.md) para el contrato completo.
 - [ECS](05-ecs.md) para entidades y componentes.
 - [Render](08-render.md) para ventana, cámara y dibujo.
+- [Entrada y cámara](16-entrada-y-camara.md) para acciones, ratón y controles.
+- [Publicación](17-publicacion.md) para consumir el motor desde otro repo.

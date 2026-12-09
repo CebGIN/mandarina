@@ -258,6 +258,42 @@ El AABB conservador produce paredes invisibles y golpes en el aire.
 **Coste:** SAT, MTV y resolución de movimiento son más código y más tests. Para
 matrices con shear el OBB es aproximado; el raycast por inversa sigue exacto.
 
+## 20. Entrada por acciones y cámara desacoplada
+
+**Decisión:** el juego consulta acciones (`"forward"`, `"jump"`) definidas en un
+`InputMap`; `Window` implementa `InputSource` y traduce GLFW una sola vez. La
+cámara es genérica (posición, objetivo, FOV) y `OrbitCameraController` es una
+pieza separada que mantiene el estado de órbita.
+
+**Alternativas descartadas:** leer códigos de GLFW desde la lógica del juego, o
+dejar la órbita dentro de `Camera` como en la primera demo.
+
+**Motivo:** cambiar teclas no debe tocar sistemas; una vista en primera persona
+puede escribir en `Camera` sin arrastrar yaw/pitch/distancia. Además, las
+acciones y la cámara se pueden probar sin abrir ventana con un `InputSource`
+falso.
+
+**Coste:** una capa más (`InputMap`) y dos objetos (`Camera` y controlador) donde
+antes había uno. El módulo de entrada sigue dentro de `render` porque necesita la
+ventana, pero su paquete no importa LWJGL.
+
+## 21. Publicación Maven y composite build
+
+**Decisión:** `engine`, `processor`, `render` y `collision` publican con
+`maven-publish` (JAR, sources y javadoc). El consumidor puede usar
+`includeBuild` o `publishToMavenLocal` con coordenadas
+`mandarina:<módulo>:0.1.0`.
+
+**Alternativa descartada:** copiar JARs a mano o depender de rutas relativas a
+`build/libs`.
+
+**Motivo:** el juego Doomlike vivirá en otro repositorio. Una coordenada estable
+permite compilar contra el motor sin duplicar código y sin romper el build del
+consumidor cada vez que cambia una ruta interna.
+
+**Coste:** hay que versionar los artefactos y recordar que el consumidor necesita
+`annotationProcessor 'mandarina:processor:0.1.0'` para generar su registro.
+
 ## Pendientes razonables
 
 - Interpolación de render usando `alpha` (el dato ya está expuesto).

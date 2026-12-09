@@ -50,3 +50,33 @@ subprojects {
         options.addStringOption('Xdoclint:all,-missing', '-quiet')
     }
 }
+
+// Módulos que se publican como bibliotecas. `demo` queda fuera: es una
+// aplicación de ejemplo, no una dependencia.
+def publishable = [
+        'engine'   : 'Núcleo de Mandarina: bucle, ECS, matemática, servicios y configuración.',
+        'processor': 'Procesador de anotaciones que genera el registro de módulos @EngineModule.',
+        'render'   : 'Render LWJGL/OpenGL 3.3, ventana GLFW, cámara e input por acciones.',
+        'collision': 'Colisión AABB/OBB con matriz, raycast, triggers y moveAndSlide.'
+]
+
+configure(publishable.keySet().collect { project(":$it") }) {
+    apply plugin: 'maven-publish'
+
+    java {
+        withSourcesJar()
+        withJavadocJar()
+    }
+
+    publishing {
+        publications {
+            mavenJava(MavenPublication) {
+                from components.java
+                pom {
+                    name = project.name
+                    description = publishable[project.name]
+                }
+            }
+        }
+    }
+}

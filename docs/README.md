@@ -21,6 +21,8 @@ con las demás.
 13. [Decisiones de diseño](13-decisiones-de-diseno.md) — por qué el motor es así.
 14. [Carga de mallas y texturas](14-carga-de-mallas-y-texturas.md) — OBJ, PNG, CPU/GPU y caché.
 15. [Colisión](15-colision.md) — AABB locales, OBB, raycast y movimiento.
+16. [Entrada y cámara](16-entrada-y-camara.md) — acciones, ratón, captura y cámara.
+17. [Publicación](17-publicacion.md) — Maven local y composite build.
 
 ## Estado de esta versión
 
@@ -33,8 +35,11 @@ con las demás.
 | Registro generado por procesador de anotaciones | Implementado |
 | Servicios tipados | Implementado |
 | Render 3D mínimo (cubos, cámara, overlay) | Implementado |
+| Entrada por acciones, ratón y captura de cursor | Implementado |
+| Cámara genérica y controlador orbital | Implementado |
 | Carga de mallas OBJ y texturas PNG/JPEG | Implementado |
 | Colisión AABB/OBB, raycast y `moveAndSlide` | Implementado |
+| Publicación Maven y composite build | Implementado |
 | Matemática propia (`Vec3`, `Vec4`, `Mat4`, `Transform`) | Implementado |
 | Linux y Windows | Soportado; nativos declarados para ambos |
 | Interpolación de render | Alpha expuesto, no aplicado por el motor |

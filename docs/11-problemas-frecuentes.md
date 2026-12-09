@@ -44,7 +44,8 @@ recurso, `--headless`.
 - ¿Se pasó `--disable render` o `--disable window`?
 - ¿El renderer falló en `onStart`? Revisa el log: el motor lo desactiva y sigue.
 - ¿El mundo tiene entidades con `Transform` y `MeshRenderer`?
-- ¿La cámara está mirando al objetivo? `Camera.setDistance` y `setTarget`.
+- ¿La cámara está mirando al objetivo? Revisa `OrbitCameraController.setTarget`
+  o `Camera.lookAt`.
 
 ### `WARNING: ... restricted method ... --enable-native-access`
 
@@ -264,6 +265,46 @@ una matriz aplanada a traslación.
 - El collider no es sólido o está en otra capa.
 - No hay espacio libre por encima del escalón para el cuerpo.
 - El cuerpo no está intentando avanzar horizontalmente.
+
+## Entrada y cámara
+
+### `No hay un servicio registrado para mandarina.input.Input`
+
+Falta `InputModule` o se instaló después de los controles:
+
+```java
+engine.install(new WindowModule(...));
+engine.install(new InputModule(inputMap)); // prioridad 800
+engine.install(new OrbitCameraController());
+```
+
+`InputModule` necesita `Window`; instálalo en modo con ventana, nunca en
+`--headless`.
+
+### `La acción 'forward' no está definida en el InputMap`
+
+El nombre consultado no coincide con ninguno de los `bind`. Revisa mayúsculas y
+puntos. El mensaje de la excepción lista las acciones disponibles.
+
+### `La cámara no gira`
+
+- `OrbitCameraController` necesita el botón pulsado; por defecto el izquierdo.
+- Comprueba que hay un `InputModule` y que el controlador se instaló después del
+  módulo de ventana.
+- Si cambiaste el mapa de acciones, el controlador de órbita no usa acciones:
+  usa el botón configurado en su constructor.
+
+### `La cámara da un salto al capturar el cursor`
+
+Es normal en el primer frame: al cambiar de modo se descarta el primer delta.
+Si el salto ocurre después, revisa que no estés alternando
+`setCursorCaptured(true/false)` cada frame.
+
+### `No se puede instalar camera: id duplicado`
+
+`OrbitCameraController` usa el id `camera`. No instales dos controladores de
+cámara ni otro módulo con el mismo id. La demo usa `orbit` para su sistema de
+cubos y `camera` para el controlador.
 
 ## Diagnóstico rápido
 

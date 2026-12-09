@@ -9,34 +9,40 @@ igual.
 | Clase | Prioridad | Cadencia | Responsabilidad |
 |---|---|---|---|
 | `WindowModule` | 0 | libre | Crear la ventana, publicar `Window`, hacer `glfwPollEvents` |
-| `CameraController` | 900 | libre | Orbitar y hacer zoom con el ratón |
-| `DemoControls` | 950 | libre | Teclado de la demo |
+| `InputModule` | 800 | libre | Publicar `Input` a partir de la ventana y el `InputMap` |
+| `OrbitCameraController` | 900 | libre | Orbitar y hacer zoom con el ratón |
+| `DemoControls` | 950 | libre | Teclado de la demo (vive en `demo`, no en `render`) |
 | `Renderer3D` | 1000 | libre | Dibujar modelos, overlay y swap de buffers |
 
 Todas están solas en su tier, así que el motor las ejecuta en el hilo del bucle.
-El renderer es el último: la simulación y la cámara ya terminaron.
+El renderer es el último: la simulación, la entrada y la cámara ya terminaron.
 
 ## 2. Instalación
 
 ```java
 Engine engine = new Engine(config);
+engine.services().register(Camera.class, new Camera());
 
-Camera camera = new Camera();
-engine.services().register(Camera.class, camera);
+InputMap input = InputMap.builder()
+        .bind("pause", Key.SPACE)
+        .bind("quit", Key.ESCAPE, Key.Q)
+        .build();
 
 engine.install(new WindowModule(config.windowWidth(), config.windowHeight(), config.vsync()));
-engine.install(new CameraController());
+engine.install(new InputModule(input));
+engine.install(new OrbitCameraController().setDistance(16));
 engine.install(new Renderer3D());
-engine.install(new DemoControls());
 ```
 
 El orden de instalación no importa; el de **arranque** sí. `WindowModule` tiene
-prioridad 0 y registra el servicio `Window` en su `onStart`; el renderer (1000)
-lo pide después y lo encuentra.
+prioridad 0 y registra el servicio `Window` en su `onStart`; `InputModule` (800)
+lo pide después y publica `Input`; el controlador de cámara (900) y el renderer
+(1000) los encuentran ya disponibles.
 
-`WindowModule` no dibuja: crea la ventana y hace `pollEvents`. `Renderer3D` no
-crea la ventana: dibuja, intercambia buffers y limpia la entrada de un frame.
-Esa separación permite probar el bucle sin GL.
+`WindowModule` no dibuja: crea la ventana y hace `pollEvents`. `InputModule` no
+hace trabajo por frame: solo traduce la ventana a acciones. `Renderer3D` no crea
+la ventana: dibuja, intercambia buffers y limpia la entrada de un frame. Esa
+separación permite probar el bucle sin GL.
 
 ## 3. OpenGL
 
@@ -85,39 +91,75 @@ world.add(entity, new MeshRenderer(crate, Vec3.ONE));
 
 ## 4. Cámara
 
-`Camera` es una órbita alrededor de un objetivo:
+`Camera` es genérica: posición, objetivo, vector "arriba", campo de visión y
+planos de recorte. No guarda estado de órbita.
 
 ```java
 Camera camera = new Camera();
-camera.setTarget(Vec3.ZERO);
-camera.setDistance(16);
+camera.lookAt(new Vec3(0, 3, 10), Vec3.ZERO);
+camera.setFovY((float) Math.toRadians(70));
+camera.setNear(0.1f);
+camera.setFar(500);
 ```
 
 - `view()` construye `lookAt(posición, objetivo, arriba)`.
 - `projection(aspect)` construye la perspectiva con el aspecto actual.
+- `forward()` y `right()` devuelven la base de la cámara para movimiento.
+- `lookAt(...)` cambia posición y objetivo; `setTarget(...)` solo el objetivo.
+
+`OrbitCameraController` es una pieza intercambiable que mantiene el estado de
+órbita y escribe en la cámara:
+
+```java
+OrbitCameraController orbit = new OrbitCameraController()
+        .setTarget(Vec3.ZERO)
+        .setDistance(16)
+        .setAngles(0.65f, 0.42f);
+```
+
 - `orbit(deltaYaw, deltaPitch)` gira; el pitch está limitado a ±83°.
 - `zoom(amount)` acerca o aleja; el controlador pasa la rueda.
+- `setDistanceLimits(min, max)` acota el zoom.
 
-El controlador lee el ratón solo cuando el botón izquierdo está pulsado; así se
-puede mover el cursor sin girar la cámara.
+El controlador lee el ratón solo cuando el botón configurado está pulsado; así
+se puede mover el cursor sin girar la cámara. Por defecto es el izquierdo.
 
 ## 5. Entrada
 
-`Window` expone lo mínimo:
+La demo y los controles de cámara consultan **acciones**, no códigos de GLFW.
+El detalle está en [Entrada y cámara](16-entrada-y-camara.md).
+
+```java
+InputMap map = InputMap.builder()
+        .bind("forward", Key.W, Key.UP)
+        .bind("back", Key.S, Key.DOWN)
+        .bind("jump", Key.SPACE)
+        .bindMouse("shoot", MouseButton.LEFT)
+        .build();
+
+Input input = ...; // servicio publicado por InputModule
+float adelante = input.axis("back", "forward"); // -1, 0 o 1
+if (input.wasPressed("jump")) { /* saltar */ }
+```
+
+`Window` sigue exponiendo lo mínimo por si hace falta bajar de nivel:
 
 | Método | Significado |
 |---|---|
 | `isKeyDown(key)` | Tecla mantenida |
 | `wasKeyPressed(key)` | Pulsada en este frame; se limpia en `endFrame()` |
 | `isMouseDown(button)` | Botón mantenido |
+| `wasMousePressed(button)` | Pulsado en este frame |
 | `mouseDeltaX()` / `mouseDeltaY()` | Movimiento acumulado del frame |
 | `scrollDelta()` | Rueda acumulada del frame |
+| `setCursorCaptured(boolean)` | Captura o libera el cursor |
+| `cursorX()` / `cursorY()` | Posición del cursor en la ventana |
 | `pollEvents()` | Procesa eventos GLFW |
 | `endFrame()` | Swap de buffers y limpieza de entrada |
 
-Las constantes de teclas son las de GLFW (`GLFW.GLFW_KEY_SPACE`, etc.). El
-renderer llama a `endFrame()` al final; si otro módulo lee entrada después del
-renderer, ya verá los contadores a cero.
+`Window` implementa `InputSource`; las constantes de teclas de GLFW ya no son
+necesarias en el juego. El renderer llama a `endFrame()` al final; si otro
+módulo lee entrada después del renderer, ya verá los contadores a cero.
 
 ## 6. Recursos y cierre
 

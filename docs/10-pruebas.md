@@ -28,6 +28,11 @@ la suite completa.
 | `render/src/test/java/mandarina/render/ObjLoaderTest.java` | OBJ, triangulación, UV, normales, errores |
 | `render/src/test/java/mandarina/render/ImageLoaderTest.java` | PNG, RGBA, alfa y volteo vertical |
 | `render/src/test/java/mandarina/render/MeshRendererTest.java` | Modelo, tinte y compatibilidad |
+| `render/src/test/java/mandarina/render/CameraTest.java` | Cámara genérica, vista, proyección y validaciones |
+| `render/src/test/java/mandarina/render/OrbitCameraControllerTest.java` | Órbita, zoom e input sin abrir ventana |
+| `render/src/test/java/mandarina/input/InputMapTest.java` | Acciones, teclas, botones e inmutabilidad |
+| `render/src/test/java/mandarina/input/InputTest.java` | Acciones, ejes, pulsaciones y captura de cursor |
+| `render/src/test/java/mandarina/input/KeyTest.java` | Códigos de teclas y botones sin duplicados |
 | `demo/src/test/java/demo/DemoRegistryTest.java` | El procesador generó el registro y se instala |
 | `demo/src/test/java/demo/DemoAssetsTest.java` | Crate/checker del classpath, caché y errores |
 | `demo/src/test/java/demo/OrbitSystemTest.java` | Integración ECS + bucle con un sistema real |
@@ -106,7 +111,9 @@ options.compilerArgs += ['-Amandarina.registryPackage=demo.registry']
 
 ## 8. OpenGL y assets
 
-Los tests del núcleo y de los cargadores no abren ventana. El render se verifica
+Los tests del núcleo y de los cargadores no abren ventana. La entrada se prueba
+con `FakeInputSource`, que implementa `InputSource` en memoria; la cámara y su
+controlador se prueban con `Engine.tick(...)`, sin GLFW. El render se verifica
 manualmente con:
 
 ```bash

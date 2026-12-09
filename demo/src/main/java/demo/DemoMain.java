@@ -11,14 +11,17 @@ import mandarina.core.EngineLog;
 import mandarina.core.ModuleInfo;
 import mandarina.ecs.Entity;
 import mandarina.ecs.World;
+import mandarina.input.InputMap;
+import mandarina.input.InputModule;
+import mandarina.input.Key;
 import mandarina.math.Transform;
 import mandarina.math.Vec3;
 import mandarina.render.AssetException;
 import mandarina.render.Assets;
 import mandarina.render.Camera;
-import mandarina.render.CameraController;
 import mandarina.render.MeshRenderer;
 import mandarina.render.Model;
+import mandarina.render.OrbitCameraController;
 import mandarina.render.Renderer3D;
 import mandarina.render.WindowModule;
 
@@ -72,13 +75,22 @@ public final class DemoMain {
 
         EngineConfig config = options.config();
         Engine engine = new Engine(config);
-        Camera camera = new Camera();
-        camera.setDistance(16);
-        engine.services().register(Camera.class, camera);
+        engine.services().register(Camera.class, new Camera());
 
         if (!config.headless()) {
+            InputMap inputMap = InputMap.builder()
+                    .bind("pause", Key.SPACE)
+                    .bind("step", Key.PERIOD)
+                    .bind("scale.up", Key.EQUAL, Key.KP_ADD)
+                    .bind("scale.down", Key.MINUS, Key.KP_SUBTRACT)
+                    .bind("scale.reset", Key.DIGIT_0)
+                    .bind("toggle.spin", Key.R)
+                    .bind("quit", Key.ESCAPE, Key.Q)
+                    .build();
+
             engine.install(new WindowModule(config.windowWidth(), config.windowHeight(), config.vsync()));
-            engine.install(new CameraController());
+            engine.install(new InputModule(inputMap));
+            engine.install(new OrbitCameraController().setDistance(16));
             engine.install(new DemoControls());
             engine.install(new Renderer3D());
         } else {

@@ -159,6 +159,9 @@ MoveResult result = collision.move(
 );
 ```
 
+`inputX`/`inputZ` pueden venir de `Input.axis(...)`; ver
+[Entrada y cámara](16-entrada-y-camara.md).
+
 `CollisionWorld` resuelve:
 
 - **subpasos** para no atravesar paredes a velocidad alta;

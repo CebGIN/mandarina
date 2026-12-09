@@ -50,12 +50,14 @@ Engine engine = new Engine(config);
 Camera camera = new Camera();
 engine.services().register(Camera.class, camera);
 
-engine.install(new CameraController());
+engine.install(new InputModule(InputMap.builder().bind("jump", Key.SPACE).build()));
+engine.install(new OrbitCameraController());
 engine.install(new Renderer3D());
 ```
 
 `Camera` es un servicio porque lo usan dos piezas (controlador y renderer) sin
-que una dependa de la otra.
+que una dependa de la otra. `Input` también se publica como servicio, pero lo
+crea `InputModule` en su `onStart`.
 
 ## 4. Servicios creados durante `onStart`
 

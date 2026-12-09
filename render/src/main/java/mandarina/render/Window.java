@@ -1,5 +1,8 @@
 package mandarina.render;
 
+import mandarina.input.InputSource;
+import mandarina.input.Key;
+import mandarina.input.MouseButton;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
@@ -22,9 +25,13 @@ import java.nio.IntBuffer;
  * todos los módulos libres hayan leído la entrada (el renderer lo hace al
  * final).
  *
+ * <p>Implementa {@link InputSource}: el paquete {@code mandarina.input} traduce
+ * estas teclas a acciones sin que el juego dependa de GLFW. También controla la
+ * captura del cursor para vistas en primera persona.
+ *
  * <p>Solo hay una ventana por proceso. Llamar a {@link #close()} termina GLFW.
  */
-public final class Window implements AutoCloseable {
+public final class Window implements AutoCloseable, InputSource {
 
     private final long handle;
     private final GLFWKeyCallback keyCallback;
@@ -36,12 +43,16 @@ public final class Window implements AutoCloseable {
     private final boolean[] keys = new boolean[GLFW.GLFW_KEY_LAST + 1];
     private final boolean[] pressed = new boolean[GLFW.GLFW_KEY_LAST + 1];
     private final boolean[] mouseButtons = new boolean[GLFW.GLFW_MOUSE_BUTTON_LAST + 1];
+    private final boolean[] mousePressed = new boolean[GLFW.GLFW_MOUSE_BUTTON_LAST + 1];
 
     private int width;
     private int height;
+    private double cursorX;
+    private double cursorY;
     private double lastMouseX;
     private double lastMouseY;
     private boolean firstMouse = true;
+    private boolean cursorCaptured;
     private float mouseDeltaX;
     private float mouseDeltaY;
     private float scrollDelta;
@@ -91,12 +102,19 @@ public final class Window implements AutoCloseable {
 
             mouseButtonCallback = GLFWMouseButtonCallback.create((window, button, action, mods) -> {
                 if (button >= 0 && button < mouseButtons.length) {
-                    mouseButtons[button] = action == GLFW.GLFW_PRESS;
+                    if (action == GLFW.GLFW_PRESS) {
+                        mouseButtons[button] = true;
+                        mousePressed[button] = true;
+                    } else if (action == GLFW.GLFW_RELEASE) {
+                        mouseButtons[button] = false;
+                    }
                 }
             });
             GLFW.glfwSetMouseButtonCallback(handle, mouseButtonCallback);
 
             cursorPosCallback = GLFWCursorPosCallback.create((window, x, y) -> {
+                cursorX = x;
+                cursorY = y;
                 if (firstMouse) {
                     lastMouseX = x;
                     lastMouseY = y;
@@ -163,6 +181,21 @@ public final class Window implements AutoCloseable {
         return button >= 0 && button < mouseButtons.length && mouseButtons[button];
     }
 
+    /** ¿Se pulsó el botón en este frame? Se limpia en {@link #endFrame()}. */
+    public boolean wasMousePressed(int button) {
+        return button >= 0 && button < mousePressed.length && mousePressed[button];
+    }
+
+    /** @return posición X del cursor en coordenadas de ventana */
+    public double cursorX() {
+        return cursorX;
+    }
+
+    /** @return posición Y del cursor en coordenadas de ventana */
+    public double cursorY() {
+        return cursorY;
+    }
+
     public float mouseDeltaX() {
         return mouseDeltaX;
     }
@@ -175,6 +208,52 @@ public final class Window implements AutoCloseable {
         return scrollDelta;
     }
 
+    /**
+     * Captura o libera el cursor.
+     *
+     * <p>Capturado: GLFW oculta el cursor, lo mantiene dentro de la ventana y
+     * entrega movimiento relativo sin límites. Es el modo de una vista en
+     * primera persona. Al cambiar de modo se descarta el primer delta para que
+     * el cursor no dé un salto.
+     *
+     * @param captured {@code true} para capturar el cursor
+     */
+    @Override
+    public void setCursorCaptured(boolean captured) {
+        if (cursorCaptured == captured) {
+            return;
+        }
+        cursorCaptured = captured;
+        GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR,
+                captured ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
+        firstMouse = true;
+    }
+
+    @Override
+    public boolean isCursorCaptured() {
+        return cursorCaptured;
+    }
+
+    @Override
+    public boolean isKeyDown(Key key) {
+        return isKeyDown(key.glfwCode());
+    }
+
+    @Override
+    public boolean wasKeyPressed(Key key) {
+        return wasKeyPressed(key.glfwCode());
+    }
+
+    @Override
+    public boolean isMouseDown(MouseButton button) {
+        return isMouseDown(button.glfwCode());
+    }
+
+    @Override
+    public boolean wasMousePressed(MouseButton button) {
+        return wasMousePressed(button.glfwCode());
+    }
+
     public void setTitle(String title) {
         GLFW.glfwSetWindowTitle(handle, title);
     }
@@ -183,6 +262,7 @@ public final class Window implements AutoCloseable {
     public void endFrame() {
         GLFW.glfwSwapBuffers(handle);
         java.util.Arrays.fill(pressed, false);
+        java.util.Arrays.fill(mousePressed, false);
         mouseDeltaX = 0;
         mouseDeltaY = 0;
         scrollDelta = 0;

@@ -31,6 +31,10 @@ jobs:
         if: runner.os == 'Windows'
         run: ./gradlew.bat build
 
+      - name: Publicar en Maven local (Linux)
+        if: runner.os == 'Linux'
+        run: ./gradlew publishToMavenLocal
+
       - name: Demo headless (Linux)
         if: runner.os == 'Linux'
         run: ./gradlew :demo:run --args='--headless --frames 30 --hz 60'

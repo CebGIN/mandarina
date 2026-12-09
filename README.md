@@ -25,6 +25,7 @@ sistema.
 ./gradlew :demo:run --args='--headless --frames 120 --hz 60'
 ./gradlew test                       # toda la suite
 ./gradlew build                      # JARs y distribución
+./gradlew publishToMavenLocal        # artefactos mandarina:*:0.1.0
 ```
 
 En Windows:
@@ -42,7 +43,7 @@ escala de tiempo, `0` la reinicia, `R` añade o quita un sistema en caliente,
 ```
 engine/      núcleo sin LWJGL: bucle, ECS, matemática, servicios, configuración
 processor/   anotación @EngineModule y generador del registro en compilación
-render/      módulo LWJGL/OpenGL 3.3: ventana, cámara, cubos, overlay
+render/      módulo LWJGL/OpenGL 3.3: ventana, entrada, cámara, cubos, overlay
 collision/   AABB/OBB, raycast, movimiento con deslizamiento y escalones
 demo/        escena de cubos, sistemas y controles
 docs/        manual de referencia en español
@@ -75,6 +76,12 @@ colores. La carga de assets está en
 - **Colisión geométrica genérica.** Cajas locales transformadas por una matriz
   (`MatrixTransform`), OBB, raycast, triggers y `moveAndSlide`; sin física de
   juego ni reglas de un género concreto.
+- **Entrada por acciones.** El juego pregunta por `"forward"` o `"jump"`, no por
+  códigos de GLFW; la ventana traduce teclas y el ratón una sola vez.
+- **Cámara desacoplada.** `Camera` solo construye vista y proyección; el
+  controlador orbital es una pieza sustituible.
+- **Consumible desde otro repo.** `maven-publish` y composite build para que el
+  juego viva fuera del motor.
 
 ## Documentación
 
@@ -86,7 +93,8 @@ que hace distinto a Mandarina.
 ## Estado
 
 Primera versión funcional: bucle, ECS, procesador, matemática, render 3D mínimo,
-carga de mallas OBJ y texturas PNG/JPEG, colisión AABB/OBB con raycast y
-movimiento, demo y tests. La recarga de clases en caliente no está implementada;
-el alta y baja de piezas sí. El render no carga materiales `.mtl` ni glTF: dibuja
-mallas OBJ texturizadas con un shader con iluminación direccional.
+carga de mallas OBJ y texturas PNG/JPEG, entrada por acciones, cámara genérica,
+colisión AABB/OBB con raycast y movimiento, publicación Maven, demo y tests. La
+recarga de clases en caliente no está implementada; el alta y baja de piezas sí.
+El render no carga materiales `.mtl` ni glTF: dibuja mallas OBJ texturizadas con
+un shader con iluminación direccional.

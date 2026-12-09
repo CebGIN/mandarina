@@ -415,6 +415,91 @@ final class CollisionModule implements FreeStep
 
 Crea y registra `CollisionWorld`, y hace `rebuild()` al arrancar.
 
+## Entrada (`mandarina.input`)
+
+Las clases viven en el módulo `render` porque necesitan la ventana GLFW, pero el
+paquete no importa LWJGL: el juego solo ve acciones.
+
+### `Key` y `MouseButton`
+
+```java
+enum Key { W, A, S, D, SPACE, ESCAPE, LEFT_SHIFT, UP, ... }
+int Key.glfwCode()
+
+enum MouseButton { LEFT, RIGHT, MIDDLE }
+int MouseButton.glfwCode()
+```
+
+Cubren letras, dígitos, flechas, modificadores, teclado numérico y teclas de
+función. Para una tecla no listada se puede usar `Window.isKeyDown(int)`.
+
+### `InputMap`
+
+```java
+static InputMap.Builder builder()
+static InputMap empty()
+
+List<Key> keys(String action)
+List<MouseButton> mouseButtons(String action)
+boolean has(String action)
+Set<String> actions()
+
+Builder bind(String action, Key... keys)
+Builder bindMouse(String action, MouseButton... buttons)
+InputMap build()
+```
+
+Una acción puede tener varias teclas y varios botones. Las llamadas sucesivas
+acumulan sin duplicar. El mapa es inmutable.
+
+### `Input`
+
+```java
+Input(InputSource source, InputMap map)
+
+boolean isDown(String action)
+boolean wasPressed(String action)
+float axis(String negative, String positive) // -1, 0 o 1
+boolean isKeyDown(Key key)
+boolean wasKeyPressed(Key key)
+boolean isMouseDown(MouseButton button)
+boolean wasMousePressed(MouseButton button)
+float mouseDeltaX() / mouseDeltaY() / scrollDelta()
+void setCursorCaptured(boolean captured)
+boolean isCursorCaptured()
+InputMap map()
+```
+
+Consultar una acción que no está en el mapa lanza `IllegalArgumentException`
+con la lista de acciones disponibles.
+
+### `InputSource`
+
+```java
+boolean isKeyDown(Key key)
+boolean wasKeyPressed(Key key)
+boolean isMouseDown(MouseButton button)
+boolean wasMousePressed(MouseButton button)
+float mouseDeltaX() / mouseDeltaY() / scrollDelta()
+void setCursorCaptured(boolean captured)
+boolean isCursorCaptured()
+```
+
+Contrato que implementa `Window`. Permite probar `Input` con una fuente falsa
+sin abrir una ventana.
+
+### `InputModule`
+
+```java
+@EngineModule(id = "input", priority = 800, autoInstall = false)
+final class InputModule implements FreeStep
+
+InputModule()
+InputModule(InputMap map)
+```
+
+Pide `Window` y registra el servicio `Input` en `onStart`.
+
 ## Render (`mandarina.render`)
 
 ### `WindowModule`
@@ -426,6 +511,8 @@ WindowModule(int width, int height, boolean vsync, String title)
 
 ### `Window`
 
+Implementa `AutoCloseable` e `InputSource`.
+
 ```java
 Window(int width, int height, String title, boolean vsync)
 long handle()
@@ -433,30 +520,69 @@ int width()
 int height()
 void pollEvents()
 boolean shouldClose()
-boolean isKeyDown(int key)
-boolean wasKeyPressed(int key)
-boolean isMouseDown(int button)
-float mouseDeltaX()
-float mouseDeltaY()
-float scrollDelta()
+
+boolean isKeyDown(int key) / isKeyDown(Key key)
+boolean wasKeyPressed(int key) / wasKeyPressed(Key key)
+boolean isMouseDown(int button) / isMouseDown(MouseButton button)
+boolean wasMousePressed(int button) / wasMousePressed(MouseButton button)
+double cursorX() / cursorY()
+float mouseDeltaX() / mouseDeltaY() / scrollDelta()
+void setCursorCaptured(boolean captured)
+boolean isCursorCaptured()
+
 void setTitle(String title)
 void endFrame()
 void close()
 ```
 
+`endFrame()` intercambia buffers y limpia teclas pulsadas, botones pulsados,
+deltas del ratón y rueda.
+
 ### `Camera`
 
 ```java
-Vec3 position()
+Camera()
+Camera(Vec3 position, Vec3 target)
+Camera(Vec3 position, Vec3 target, Vec3 up, float fovY, float near, float far)
+
+Vec3 position() / setPosition(Vec3)
+Vec3 target() / setTarget(Vec3)
+Vec3 up() / setUp(Vec3)
+float fovY() / setFovY(float)
+float near() / setNear(float)
+float far() / setFar(float)
+void lookAt(Vec3 position, Vec3 target)
+void lookAt(Vec3 target)
 Mat4 view()
 Mat4 projection(float aspect)
+Vec3 forward()
+Vec3 right()
+```
+
+Cámara genérica en perspectiva. `view()` falla si posición y objetivo
+coinciden; `fovY` se expresa en radianes y debe estar en `(0, PI)`.
+
+### `OrbitCameraController`
+
+```java
+@EngineModule(id = "camera", priority = 900, autoInstall = false)
+final class OrbitCameraController implements FreeStep
+
+OrbitCameraController()
+OrbitCameraController(MouseButton orbitButton, float sensitivity)
+
+setTarget(Vec3)
+setDistance(float)
+setAngles(float yaw, float pitch)
+setDistanceLimits(float min, float max)
 void orbit(float deltaYaw, float deltaPitch)
 void zoom(float amount)
-void setTarget(Vec3 target)
-void setDistance(float distance)
-float distance()
-Vec3 target()
+Vec3 position() / Vec3 target()
+float distance() / yaw() / pitch()
 ```
+
+Mantiene el estado de órbita y escribe en `Camera`. Pide `Camera` e `Input` en
+`onStart`.
 
 ### `Renderer3D`
 
@@ -605,13 +731,6 @@ FileAssetSource(Path root)
 
 `EngineException` para recursos faltantes, OBJ inválidos o imágenes no
 soportadas.
-
-### `CameraController`
-
-```java
-@EngineModule(id = "camera", priority = 900, autoInstall = false)
-final class CameraController implements FreeStep
-```
 
 ### `ShaderProgram`
 

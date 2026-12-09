@@ -151,6 +151,21 @@ En la demo, `OrbitSystem` lee `Orbit` y actualiza `Transform`; `Renderer3D` lee
 `Transform` y `MeshRenderer` para dibujar. Son dos piezas independientes que se
 comunican por datos, no por referencias.
 
+### `MatrixTransform`
+
+Para código nuevo y para colisión, la fuente espacial canónica es
+`MatrixTransform`, un componente que guarda una `Mat4` de mundo:
+
+```java
+world.add(entity, new MatrixTransform(
+        Mat4.translation(new Vec3(0, 1, 0)).multiply(Mat4.rotationY(0.4f))));
+```
+
+`WorldMatrices.matrixOf(world, entity)` devuelve `MatrixTransform` si existe y,
+si no, cae a `Transform.toMatrix()`. El renderer y `CollisionWorld` usan esa
+misma resolución. No mezcles ambos componentes en una entidad nueva; si lo
+haces, gana `MatrixTransform`.
+
 ## 8. Límites conocidos
 
 - No hay arquetipos ni consultas incrementales.

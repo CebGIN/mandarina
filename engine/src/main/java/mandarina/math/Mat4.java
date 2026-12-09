@@ -177,6 +177,93 @@ public final class Mat4 {
         return new Mat4(result);
     }
 
+    /**
+     * Inversa general 4x4.
+     *
+     * @throws IllegalArgumentException si la matriz es singular
+     */
+    public Mat4 inverse() {
+        double a00 = values[0];
+        double a01 = values[4];
+        double a02 = values[8];
+        double a03 = values[12];
+        double a10 = values[1];
+        double a11 = values[5];
+        double a12 = values[9];
+        double a13 = values[13];
+        double a20 = values[2];
+        double a21 = values[6];
+        double a22 = values[10];
+        double a23 = values[14];
+        double a30 = values[3];
+        double a31 = values[7];
+        double a32 = values[11];
+        double a33 = values[15];
+
+        double b00 = a00 * a11 - a01 * a10;
+        double b01 = a00 * a12 - a02 * a10;
+        double b02 = a00 * a13 - a03 * a10;
+        double b03 = a01 * a12 - a02 * a11;
+        double b04 = a01 * a13 - a03 * a11;
+        double b05 = a02 * a13 - a03 * a12;
+        double b06 = a20 * a31 - a21 * a30;
+        double b07 = a20 * a32 - a22 * a30;
+        double b08 = a20 * a33 - a23 * a30;
+        double b09 = a21 * a32 - a22 * a31;
+        double b10 = a21 * a33 - a23 * a31;
+        double b11 = a22 * a33 - a23 * a32;
+
+        double determinant = b00 * b11 - b01 * b10 + b02 * b09
+                + b03 * b08 - b04 * b07 + b05 * b06;
+        if (Math.abs(determinant) < 1e-12) {
+            throw new IllegalArgumentException("La matriz no es invertible (determinante ~ 0)");
+        }
+        double sign = 1.0 / determinant;
+
+        float[] result = new float[16];
+        result[0] = (float) ((a11 * b11 - a12 * b10 + a13 * b09) * sign);
+        result[1] = (float) ((a12 * b08 - a10 * b11 - a13 * b07) * sign);
+        result[2] = (float) ((a10 * b10 - a11 * b08 + a13 * b06) * sign);
+        result[3] = (float) ((a11 * b07 - a10 * b09 - a12 * b06) * sign);
+
+        result[4] = (float) ((a02 * b10 - a01 * b11 - a03 * b09) * sign);
+        result[5] = (float) ((a00 * b11 - a02 * b08 + a03 * b07) * sign);
+        result[6] = (float) ((a01 * b08 - a00 * b10 - a03 * b06) * sign);
+        result[7] = (float) ((a00 * b09 - a01 * b07 + a02 * b06) * sign);
+
+        result[8] = (float) ((a31 * b05 - a32 * b04 + a33 * b03) * sign);
+        result[9] = (float) ((a32 * b02 - a30 * b05 - a33 * b01) * sign);
+        result[10] = (float) ((a30 * b04 - a31 * b02 + a33 * b00) * sign);
+        result[11] = (float) ((a31 * b01 - a30 * b03 - a32 * b00) * sign);
+
+        result[12] = (float) ((a22 * b04 - a21 * b05 - a23 * b03) * sign);
+        result[13] = (float) ((a20 * b05 - a22 * b02 + a23 * b01) * sign);
+        result[14] = (float) ((a21 * b02 - a20 * b04 - a23 * b00) * sign);
+        result[15] = (float) ((a20 * b03 - a21 * b01 + a22 * b00) * sign);
+
+        return new Mat4(result);
+    }
+
+    /** @return la traspuesta */
+    public Mat4 transpose() {
+        float[] result = new float[16];
+        for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 4; col++) {
+                result[col * 4 + row] = values[row * 4 + col];
+            }
+        }
+        return new Mat4(result);
+    }
+
+    /**
+     * Matriz de normales: inversa traspuesta.
+     *
+     * @return la inversa traspuesta
+     */
+    public Mat4 inverseTranspose() {
+        return inverse().transpose();
+    }
+
     /** Transforma un punto (w = 1) y divide por w si hace falta.
      *
      * @param point punto de entrada

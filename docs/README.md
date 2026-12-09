@@ -20,6 +20,7 @@ con las demás.
 12. [Referencia de API](12-referencia-api.md) — firmas y contratos.
 13. [Decisiones de diseño](13-decisiones-de-diseno.md) — por qué el motor es así.
 14. [Carga de mallas y texturas](14-carga-de-mallas-y-texturas.md) — OBJ, PNG, CPU/GPU y caché.
+15. [Colisión](15-colision.md) — AABB locales, OBB, raycast y movimiento.
 
 ## Estado de esta versión
 
@@ -33,6 +34,7 @@ con las demás.
 | Servicios tipados | Implementado |
 | Render 3D mínimo (cubos, cámara, overlay) | Implementado |
 | Carga de mallas OBJ y texturas PNG/JPEG | Implementado |
+| Colisión AABB/OBB, raycast y `moveAndSlide` | Implementado |
 | Matemática propia (`Vec3`, `Vec4`, `Mat4`, `Transform`) | Implementado |
 | Linux y Windows | Soportado; nativos declarados para ambos |
 | Interpolación de render | Alpha expuesto, no aplicado por el motor |

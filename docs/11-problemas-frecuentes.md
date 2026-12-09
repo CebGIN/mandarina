@@ -207,6 +207,48 @@ Usa `new Assets(new FileAssetSource(Path.of("mis-assets")))` y ejecuta la demo
 desde una carpeta que contenga esos archivos. `FileAssetSource` rechaza salir de
 la raíz con `..`.
 
+## Colisión
+
+### Una entidad con `BoxCollider` no colisiona
+
+Revisa que tenga `MatrixTransform` (o `Transform`) y que el `CollisionWorld` se
+haya reconstruido:
+
+```java
+collision.rebuild();
+```
+
+Si cargaste o moviste una entidad después, llama a `collision.upsert(entity)`.
+Comprueba que la capa esté incluida en `layerMask` y que no sea un trigger si
+esperas que bloquee.
+
+### El jugador atraviesa paredes
+
+- `maxSubstep` demasiado grande para la velocidad.
+- La pared no tiene `BoxCollider` o está en otra capa.
+- El cuerpo se mueve cambiando `Transform` sin llamar a `CollisionWorld.move`.
+- La matriz de la pared no está actualizada (`upsert` después de moverla).
+
+### El jugador se queda pegado a una pared
+
+La resolución por MTV puede dejar contacto persistente. Revisa que el movimiento
+se aplique con `moveAndSlide` y no sumando `delta` a mano. Si el cuerpo empieza
+penetrado, `move` intentará sacarlo, pero es mejor no colocar el spawn dentro
+de geometría.
+
+### La caja rotada bloquea donde no hay geometría
+
+Si usas solo el AABB mundial, una caja rotada ocupa más de lo que debería.
+`CollisionWorld` usa OBB; comprueba que la entidad tenga `MatrixTransform` y no
+una matriz aplanada a traslación.
+
+### `stepHeight` no sube el escalón
+
+- El escalón es más alto que `stepHeight`.
+- El collider no es sólido o está en otra capa.
+- No hay espacio libre por encima del escalón para el cuerpo.
+- El cuerpo no está intentando avanzar horizontalmente.
+
 ## Diagnóstico rápido
 
 ```bash

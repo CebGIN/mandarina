@@ -60,6 +60,24 @@ float[] raw = model.toArray(); // column-major, para glUniformMatrix4fv
 `multiply` se lee de izquierda a derecha: `A.multiply(B)` aplica primero `B` y
 luego `A` a un vector columna.
 
+### Inversa, traspuesta y normales
+
+```java
+Mat4 inverse = model.inverse();
+Mat4 transpose = model.transpose();
+Mat4 normalMatrix = model.inverseTranspose();
+
+Vec3 localNormal = new Vec3(0, 1, 0);
+Vec3 worldNormal = localNormal.transformNormal(normalMatrix);
+```
+
+- `inverse()` lanza `IllegalArgumentException` si la matriz es singular.
+- `inverseTranspose()` es la matriz correcta para normales con escala no
+  uniforme.
+- `transformNormal` normaliza el resultado.
+- La colisión usa `inverse()` para llevar rayos al espacio local y
+  `inverseTranspose()` para devolver normales al mundo.
+
 ### Proyección
 
 ```java

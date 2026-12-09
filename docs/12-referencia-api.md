@@ -236,6 +236,25 @@ interface EntitySystem extends Module {
 
 `RuntimeException` con el `Entity` y el tipo que faltaban en el mensaje.
 
+### `MatrixTransform`
+
+```java
+record MatrixTransform(Mat4 matrix)
+static MatrixTransform from(Transform transform)
+```
+
+Componente espacial canónico. Si una entidad tiene `MatrixTransform` y
+`Transform`, gana `MatrixTransform`.
+
+### `WorldMatrices`
+
+```java
+static Mat4 matrixOf(World world, Entity entity)
+```
+
+Resuelve `MatrixTransform` con fallback a `Transform.toMatrix()`. Devuelve
+`null` si la entidad no tiene componente espacial.
+
 ## Matemática (`mandarina.math`)
 
 ### `Vec3`
@@ -244,7 +263,8 @@ interface EntitySystem extends Module {
 record Vec3(float x, float y, float z)
 static final Vec3 ZERO, ONE, UP
 add, sub, scale(float), mul(Vec3), negate, dot, cross,
-lengthSquared, length, normalize, lerp(Vec3, float), withY(float)
+lengthSquared, length, normalize, lerp(Vec3, float), withY(float),
+transformNormal(Mat4 inverseTranspose)
 ```
 
 ### `Vec4`
@@ -268,6 +288,9 @@ static Mat4 perspective(float fovYRadians, float aspect, float near, float far)
 static Mat4 lookAt(Vec3 eye, Vec3 center, Vec3 up)
 
 Mat4 multiply(Mat4 other)
+Mat4 inverse()
+Mat4 transpose()
+Mat4 inverseTranspose()
 Vec3 transformPoint(Vec3 point)
 Vec3 transformDirection(Vec3 direction)
 float get(int row, int column)
@@ -287,6 +310,110 @@ final class Transform {
     Mat4 toMatrix() // T * Ry * Rx * Rz * S
 }
 ```
+
+## Colisión (`mandarina.collision`)
+
+### `Aabb`
+
+```java
+record Aabb(Vec3 min, Vec3 max)
+static Aabb fromCenter(Vec3 center, Vec3 halfExtents)
+Vec3 center()
+Vec3 halfExtents()
+Vec3 size()
+Aabb translated(Vec3 offset)
+Aabb expanded(float amount)
+Aabb transformed(Mat4 matrix) // AABB mundial conservador
+boolean contains(Vec3 point)
+boolean intersects(Aabb other)
+float[] corners()
+```
+
+### `OrientedBox`
+
+```java
+static OrientedBox from(Mat4 matrix, Aabb local)
+Vec3 center()
+Vec3 axisX() / axisY() / axisZ()
+Vec3 halfExtents()
+OrientedBox translated(Vec3 offset)
+Aabb worldBounds()
+boolean intersects(OrientedBox other)
+Optional<Penetration> penetration(OrientedBox other)
+```
+
+### `Penetration`
+
+```java
+record Penetration(Vec3 normal, float depth)
+```
+
+La normal apunta desde la otra caja hacia esta.
+
+### `BoxCollider`
+
+```java
+record BoxCollider(Aabb localBounds, Vec3 offset, int layer, boolean trigger)
+static final int DEFAULT_LAYER = 1
+BoxCollider(Aabb localBounds)
+BoxCollider(Aabb localBounds, int layer)
+BoxCollider(Aabb localBounds, Vec3 offset, int layer)
+BoxCollider asTrigger()
+Aabb offsetBounds()
+```
+
+### `Ray` y `RayHit`
+
+```java
+record Ray(Vec3 origin, Vec3 direction) // normaliza la dirección
+record RayHit(Entity entity, float distance, Vec3 point, Vec3 normal, int layer)
+```
+
+### `CollisionWorld`
+
+```java
+CollisionWorld(World world)
+
+void rebuild()
+void upsert(Entity entity)
+void remove(Entity entity)
+void add(Entity entity, Mat4 matrix, Aabb localBounds, int layer, boolean trigger)
+int colliderCount()
+
+Optional<RayHit> raycast(Vec3 origin, Vec3 direction, float maxDistance, int layerMask)
+List<Entity> overlaps(Mat4 matrix, Aabb localBounds, int layerMask)
+boolean isGrounded(Mat4 matrix, Aabb localBounds, int layerMask)
+
+MoveResult move(Mat4 bodyMatrix, Aabb bodyLocal, Vec3 delta, MoveSettings settings)
+```
+
+### `MoveSettings`
+
+```java
+record MoveSettings(float maxSubstep, float stepHeight, int layerMask, int maxIterations)
+static final int ALL_LAYERS
+static MoveSettings defaults()
+static Builder builder()
+```
+
+Valores por defecto: `maxSubstep = 0.2`, `stepHeight = 0`, todas las capas,
+4 iteraciones.
+
+### `MoveResult`
+
+```java
+record MoveResult(Vec3 translation, boolean grounded, Vec3 groundNormal,
+                  List<Entity> contacts)
+```
+
+### `CollisionModule`
+
+```java
+@EngineModule(id = "collision", priority = 5, autoInstall = false)
+final class CollisionModule implements FreeStep
+```
+
+Crea y registra `CollisionWorld`, y hace `rebuild()` al arrancar.
 
 ## Render (`mandarina.render`)
 
@@ -338,9 +465,9 @@ final class Renderer3D implements FreeStep
 @EngineModule(id = "render", priority = 1000, autoInstall = false)
 ```
 
-Dibuja entidades con `Transform` y `MeshRenderer`. Precarga los modelos que ya
-están en el mundo y mantiene una caché de mallas y texturas GPU. No crea la
-ventana.
+Dibuja entidades con componente espacial (`MatrixTransform` o `Transform`) y
+`MeshRenderer`. Precarga los modelos que ya están en el mundo y mantiene una
+caché de mallas y texturas GPU. No crea la ventana.
 
 ### `MeshData`
 

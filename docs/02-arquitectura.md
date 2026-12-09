@@ -8,6 +8,7 @@ graph TD
     demo --> render[render]
     demo -. annotationProcessor .-> processor[processor]
     render --> engine
+    collision[collision] --> engine
     processor --> engine
 ```
 
@@ -16,6 +17,7 @@ graph TD
 | `engine` | Bucle, ECS, matemática, servicios, configuración, logging | Solo el JDK |
 | `processor` | `@EngineModule` se lee desde `engine`; genera el registro | `engine` |
 | `render` | LWJGL/GLFW/OpenGL, ventana, cámara, cubos, overlay | `engine` |
+| `collision` | AABB/OBB, raycast, triggers y `moveAndSlide` | `engine` |
 | `demo` | Escena, sistemas y controles | `engine`, `render`, procesador |
 
 La dirección es deliberada: el núcleo no conoce OpenGL y el render no conoce la

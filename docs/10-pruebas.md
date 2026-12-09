@@ -21,6 +21,10 @@ la suite completa.
 | `engine/src/test/java/mandarina/core/CommandLineTest.java` | Flags, valores inválidos, switches |
 | `engine/src/test/java/mandarina/ecs/WorldTest.java` | Entidades, generaciones, componentes, consultas |
 | `engine/src/test/java/mandarina/math/Mat4Test.java` | Vectores, matrices, transformaciones |
+| `engine/src/test/java/mandarina/math/Mat4InverseTest.java` | Inversa, traspuesta y normales |
+| `engine/src/test/java/mandarina/ecs/WorldMatricesTest.java` | Precedencia MatrixTransform/Transform |
+| `collision/src/test/java/mandarina/collision/CollisionWorldTest.java` | Raycast, OBB, movimiento, capas y triggers |
+| `collision/src/test/java/mandarina/collision/CollisionModuleTest.java` | Registro del servicio de colisión |
 | `render/src/test/java/mandarina/render/ObjLoaderTest.java` | OBJ, triangulación, UV, normales, errores |
 | `render/src/test/java/mandarina/render/ImageLoaderTest.java` | PNG, RGBA, alfa y volteo vertical |
 | `render/src/test/java/mandarina/render/MeshRendererTest.java` | Modelo, tinte y compatibilidad |

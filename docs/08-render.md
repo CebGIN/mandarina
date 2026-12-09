@@ -53,13 +53,16 @@ Esa separación permite probar el bucle sin GL.
 El renderer consulta el mundo:
 
 ```java
-for (Entity entity : world.query(Transform.class, MeshRenderer.class)) {
-    Transform transform = world.require(entity, Transform.class);
+for (Entity entity : world.query(MeshRenderer.class)) {
+    Mat4 model = WorldMatrices.matrixOf(world, entity); // MatrixTransform o Transform
     MeshRenderer renderer = world.require(entity, MeshRenderer.class);
-    // model = transform.toMatrix(); mesh = renderer.model().mesh();
-    // texture = renderer.model().texture(); tint = renderer.tint();
+    // mesh = renderer.model().mesh(); texture = renderer.model().texture();
+    // tint = renderer.tint();
 }
 ```
+
+`MatrixTransform` es la fuente canónica; `Transform` sigue funcionando como
+atajo. Si una entidad tiene ambos, gana `MatrixTransform`.
 
 Para añadir un cubo de color:
 

@@ -7,8 +7,8 @@ import mandarina.core.FrameContext;
 import mandarina.core.Metrics;
 import mandarina.ecs.Entity;
 import mandarina.ecs.World;
+import mandarina.ecs.WorldMatrices;
 import mandarina.math.Mat4;
-import mandarina.math.Transform;
 import mandarina.math.Vec3;
 import org.lwjgl.opengl.GL11;
 
@@ -19,8 +19,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Render 3D: dibuja los modelos del {@link World} que tengan
- * {@link Transform} y {@link MeshRenderer}.
+ * Render 3D: dibuja los modelos del {@link World} que tengan un componente
+ * espacial ({@code MatrixTransform} o {@code Transform}) y {@link MeshRenderer}.
  *
  * <p>Los {@link Model} son datos de CPU y se pueden compartir. El renderer
  * mantiene una caché de {@link Mesh} y {@link Texture} por identidad, las sube
@@ -132,14 +132,17 @@ public final class Renderer3D implements FreeStep {
         shader.set("uLightDirection", new Vec3(0.35f, -1.0f, -0.25f).normalize());
         shader.set("uTexture", 0);
 
-        for (Entity entity : world.query(Transform.class, MeshRenderer.class)) {
-            Transform transform = world.require(entity, Transform.class);
+        for (Entity entity : world.query(MeshRenderer.class)) {
+            Mat4 model = WorldMatrices.matrixOf(world, entity);
+            if (model == null) {
+                continue;
+            }
             MeshRenderer renderer = world.require(entity, MeshRenderer.class);
             Mesh mesh = meshFor(renderer.model().mesh());
             Texture texture = textureFor(renderer.model().texture());
 
             texture.bind(0);
-            shader.set("uModel", transform.toMatrix());
+            shader.set("uModel", model);
             shader.set("uTint", renderer.tint());
             mesh.draw();
         }

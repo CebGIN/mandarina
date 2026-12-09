@@ -73,6 +73,17 @@ public record Vec3(float x, float y, float z) {
         return new Vec3(x, newY, z);
     }
 
+    /**
+     * Transforma esta normal usando la inversa traspuesta de la matriz del
+     * modelo. El resultado se normaliza.
+     *
+     * @param inverseTranspose inversa traspuesta de la matriz del modelo
+     * @return la normal en espacio de mundo
+     */
+    public Vec3 transformNormal(Mat4 inverseTranspose) {
+        return inverseTranspose.transformDirection(this).normalize();
+    }
+
     @Override
     public String toString() {
         return "Vec3(" + x + ", " + y + ", " + z + ")";

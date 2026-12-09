@@ -40,6 +40,7 @@ escala de tiempo, `0` la reinicia, `R` añade o quita un sistema en caliente,
 engine/      núcleo sin LWJGL: bucle, ECS, matemática, servicios, configuración
 processor/   anotación @EngineModule y generador del registro en compilación
 render/      módulo LWJGL/OpenGL 3.3: ventana, cámara, cubos, overlay
+collision/   AABB/OBB, raycast, movimiento con deslizamiento y escalones
 demo/        escena de cubos, sistemas y controles
 docs/        manual de referencia en español
 ```
@@ -68,6 +69,9 @@ colores. La carga de assets está en
   aplican en la frontera de un frame.
 - **Assets separados de OpenGL.** OBJ y PNG se cargan en CPU (`Assets`,
   `ObjLoader`, `ImageLoader`) y el renderer los sube una sola vez por modelo.
+- **Colisión geométrica genérica.** Cajas locales transformadas por una matriz
+  (`MatrixTransform`), OBB, raycast, triggers y `moveAndSlide`; sin física de
+  juego ni reglas de un género concreto.
 
 ## Documentación
 
@@ -79,7 +83,7 @@ que hace distinto a Mandarina.
 ## Estado
 
 Primera versión funcional: bucle, ECS, procesador, matemática, render 3D mínimo,
-carga de mallas OBJ y texturas PNG/JPEG, demo y tests. La recarga de clases en
-caliente no está implementada; el alta y baja de piezas sí. El render no carga
-materiales `.mtl` ni glTF: dibuja mallas OBJ texturizadas con un shader con
-iluminación direccional.
+carga de mallas OBJ y texturas PNG/JPEG, colisión AABB/OBB con raycast y
+movimiento, demo y tests. La recarga de clases en caliente no está implementada;
+el alta y baja de piezas sí. El render no carga materiales `.mtl` ni glTF: dibuja
+mallas OBJ texturizadas con un shader con iluminación direccional.

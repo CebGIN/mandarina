@@ -1,0 +1,5 @@
+// Colisión geométrica genérica: AABB locales transformadas, OBB, SAT, raycast
+// y movimiento con deslizamiento. No depende de OpenGL ni de ningún juego.
+dependencies {
+    api project(':engine')
+}

@@ -228,6 +228,36 @@ curso se lee en español.
 **Coste:** hay que mantener dos registros; los mensajes de error en español no
 coinciden con las búsquedas en inglés de la documentación de Java/LWJGL.
 
+## 18. Matriz como fuente espacial
+
+**Decisión:** `MatrixTransform` es el componente espacial canónico; `Transform`
+queda como atajo de compatibilidad. El renderer y la colisión resuelven con
+`WorldMatrices`, y `MatrixTransform` gana si ambos existen.
+
+**Alternativas descartadas:** quedarse solo con posición/rotación/escala, o
+guardar la matriz solo dentro de la colisión.
+
+**Motivo:** el consumidor puede tener matrices de animación, jerarquías o un
+editor, y el visual y la colisión deben usar exactamente la misma. Sin dos
+fuentes de verdad no hay desincronización entre lo que se ve y lo que choca.
+
+**Coste:** hay dos componentes espaciales durante la transición. La regla de
+precedencia está documentada y la demo sigue usando `Transform`.
+
+## 19. AABB local + matriz, no AABB mundial
+
+**Decisión:** la caja de colisión es un AABB local transformado a un OBB en el
+mundo. Broadphase con AABB mundial, narrowphase con SAT, raycast con la inversa.
+
+**Alternativa descartada:** transformar las 8 esquinas y colisionar con el AABB
+que las contiene.
+
+**Motivo:** una caja rotada debe bloquear y recibir rayos donde realmente está.
+El AABB conservador produce paredes invisibles y golpes en el aire.
+
+**Coste:** SAT, MTV y resolución de movimiento son más código y más tests. Para
+matrices con shear el OBB es aproximado; el raycast por inversa sigue exacto.
+
 ## Pendientes razonables
 
 - Interpolación de render usando `alpha` (el dato ya está expuesto).

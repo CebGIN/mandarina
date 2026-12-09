@@ -654,9 +654,10 @@ final class Renderer3D implements FreeStep
 Dibuja entidades con componente espacial (`MatrixTransform` o `Transform`) y
 `MeshRenderer`. Usa `WorldMatrices.interpolatedMatrix(world, entity, alpha)`:
 si hay `PreviousTransform`, interpola; si no, dibuja el estado actual. Después
-de las mallas dibuja los `Sprite` y antes del overlay. Precarga los modelos y
-las texturas de sprites que ya están en el mundo y mantiene una caché de mallas
-y texturas GPU. No crea la ventana.
+de las mallas dibuja los `Sprite` y, si el servicio `Ui` está publicado, la UI;
+por último el overlay de métricas. Precarga los modelos y las texturas de
+sprites que ya están en el mundo y mantiene una caché de mallas y texturas GPU.
+No crea la ventana.
 
 ### `MeshData`
 
@@ -813,6 +814,73 @@ final class SpriteAnimationSystem implements EntitySystem
 
 Avanza las animaciones a paso fijo y reemplaza la textura del `Sprite` cuando
 cambia el fotograma.
+
+### `UiModule`
+
+```java
+@EngineModule(id = "ui", priority = 970, autoInstall = false)
+final class UiModule implements FreeStep
+
+UiModule()
+```
+
+Publica el servicio `Ui` en `onStart` y llama a `Ui.clear()` al principio de
+cada frame libre. Es opt-in; sin él, `Renderer3D` no dibuja UI.
+
+### `Ui`
+
+```java
+public final class Ui
+
+Ui()
+void clear()
+UiLayer layer()
+void layer(UiLayer layer)
+
+void text(String text, float x, float y, float scale, Vec4 color)
+void text(String text, Anchor anchor, float offsetX, float offsetY,
+          float scale, Vec4 color)
+
+void rect(float x, float y, float width, float height, Vec4 color)
+void rect(Anchor anchor, float offsetX, float offsetY,
+          float width, float height, Vec4 color)
+
+void image(TextureData texture, float x, float y, float width, float height)
+void image(TextureData texture, float x, float y, float width, float height, Vec4 tint)
+void image(TextureData texture, Anchor anchor, float offsetX, float offsetY,
+           float width, float height, Vec4 tint)
+
+boolean isEmpty()
+int commandCount()
+```
+
+UI inmediata en píxeles, origen arriba a la izquierda. Las órdenes se guardan
+por capa y se dibujan en orden de capa y de inserción. El texto se convierte a
+mayúsculas y usa la fuente bitmap 5x7. `scale`, tamaños y colores se validan al
+construir la orden.
+
+### `UiLayer`
+
+```java
+enum UiLayer {
+    BACKGROUND, DEFAULT, HUD, MENU, OVERLAY
+}
+```
+
+Orden de dibujo de menor a mayor. `MENU` queda por encima de `HUD`.
+
+### `Anchor`
+
+```java
+enum Anchor {
+    TOP_LEFT, TOP_CENTER, TOP_RIGHT,
+    CENTER_LEFT, CENTER, CENTER_RIGHT,
+    BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT
+}
+```
+
+El offset se suma a la posición base del ancla. En las anclas derecha/inferior,
+un offset negativo deja margen hacia el interior; en `CENTER`, `(0, 0)` centra.
 
 ### `Assets`
 

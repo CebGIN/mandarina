@@ -13,7 +13,7 @@ con las demás.
 5. [ECS](05-ecs.md) — entidades, componentes, consultas y sistemas.
 6. [Servicios](06-servicios.md) — dependencias tipadas entre piezas.
 7. [Configuración y CLI](07-configuracion-y-cli.md) — `EngineConfig` y flags.
-8. [Render](08-render.md) — ventana, OpenGL, cámara, cubos y overlay.
+8. [Render](08-render.md) — ventana, OpenGL, cámara, cubos, sprites y UI.
 9. [Matemática](09-matematica.md) — vectores, matrices y transformaciones.
 10. [Pruebas](10-pruebas.md) — cómo se verifica el motor y cómo escribir tests.
 11. [Problemas frecuentes](11-problemas-frecuentes.md) — errores típicos y su causa.
@@ -24,6 +24,7 @@ con las demás.
 16. [Entrada y cámara](16-entrada-y-camara.md) — acciones, ratón, captura y cámara.
 17. [Publicación](17-publicacion.md) — Maven local y composite build.
 18. [Sprites y billboards](18-sprites.md) — quads, animación y orden de dibujo.
+19. [UI de pantalla](19-ui.md) — HUD, capas, anclas, texto e imágenes.
 
 ## Estado de esta versión
 
@@ -42,6 +43,7 @@ con las demás.
 | Interpolación de render opt-in (`InterpolationSystem`) | Implementado |
 | Carga de mallas OBJ y texturas PNG/JPEG | Implementado |
 | Sprites, billboards y animación de texturas | Implementado |
+| UI inmediata: texto, rectángulos, imágenes, capas y anclas | Implementado |
 | Colisión AABB/OBB, raycast y `moveAndSlide` | Implementado |
 | Publicación Maven y composite build | Implementado |
 | Matemática propia (`Vec3`, `Vec4`, `Mat4`, `Transform`) | Implementado |

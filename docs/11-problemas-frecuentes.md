@@ -358,6 +358,45 @@ para su sistema de cubos y `camera-mode` para alternar las cámaras.
 `CYLINDRICAL` solo mantiene el eje Y del mundo. Si necesitas una orientación
 completamente fija, usa `FIXED` y controla la rotación desde el `Transform`.
 
+## UI
+
+### La UI no aparece
+
+- Falta instalar `UiModule`; sin él no hay servicio `Ui` y el renderer no llama
+  al pase de UI.
+- El módulo que añade órdenes corre antes de `UiModule` (970) o después de
+  `Renderer3D` (1000). Usa una prioridad entre 971 y 999.
+- El color tiene alfa cero o la orden está fuera de la ventana.
+- La capa es `BACKGROUND` y otro panel opaco la tapa.
+
+### `No hay servicio registrado para mandarina.render.Ui`
+
+`UiModule` no está instalado o arranca después del consumidor. `UiModule` tiene
+prioridad 970; el consumidor debe tener una prioridad mayor.
+
+### El texto se ve pixelado o en mayúsculas
+
+La fuente es bitmap 5x7 y convierte el texto a mayúsculas. Para texto más grande,
+sube `scale`; para tipografía real haría falta otra fuente, que no está
+implementada.
+
+### La imagen no se ve
+
+- El `tint` tiene alfa cero.
+- La textura es totalmente transparente.
+- La imagen está fuera de la ventana o detrás de otro elemento de la misma capa.
+- `TextureData` no puede ser nulo: la orden lo rechaza al construirse.
+
+### La UI se descuadra al redimensionar
+
+Se están usando coordenadas absolutas en lugar de anclas. Usa `Anchor` y offsets
+relativos a los bordes; el renderer recalcula la posición con el tamaño actual de
+la ventana en cada frame.
+
+### `La escala debe ser finita y mayor que cero`
+
+`Ui.text` valida la escala. Usa un valor positivo, por ejemplo `1.5f` o `2f`.
+
 ## Diagnóstico rápido
 
 ```bash

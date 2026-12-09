@@ -40,6 +40,10 @@ la suite completa.
 | `render/src/test/java/mandarina/render/SpriteAnimationTest.java` | Fotogramas, bucle, fin y reinicio |
 | `render/src/test/java/mandarina/render/SpriteAnimationSystemTest.java` | Actualización de la textura por paso fijo |
 | `render/src/test/java/mandarina/render/SpritePassOrderTest.java` | Orden por capa y distancia |
+| `render/src/test/java/mandarina/render/UiTest.java` | Órdenes, capas, copias y validaciones de UI |
+| `render/src/test/java/mandarina/render/UiModuleTest.java` | Registro del servicio y limpieza por frame |
+| `render/src/test/java/mandarina/render/UiLayoutTest.java` | Resolución de anclas y offsets |
+| `render/src/test/java/mandarina/render/BitmapFontTest.java` | Métricas de la fuente 5x7 |
 | `render/src/test/java/mandarina/input/InputMapTest.java` | Acciones, teclas, botones e inmutabilidad |
 | `render/src/test/java/mandarina/input/InputTest.java` | Acciones, ejes, pulsaciones y captura de cursor |
 | `render/src/test/java/mandarina/input/KeyTest.java` | Códigos de teclas y botones sin duplicados |
@@ -126,7 +130,8 @@ Los tests del núcleo y de los cargadores no abren ventana. La entrada se prueba
 con `FakeInputSource`, que implementa `InputSource` en memoria; la cámara y su
 controlador se prueban con `Engine.tick(...)`, sin GLFW. Los sprites se prueban
 por separado: geometría de billboard, orden de capas y animación no necesitan
-contexto gráfico. El render se verifica manualmente con:
+contexto gráfico. La UI también se prueba sin GL: las órdenes, las anclas y las
+métricas de la fuente son cálculo puro. El render se verifica manualmente con:
 
 ```bash
 ./gradlew :demo:run --args='--frames 120'

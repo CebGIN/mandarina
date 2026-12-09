@@ -30,6 +30,7 @@ import mandarina.render.Sprite;
 import mandarina.render.SpriteAnimation;
 import mandarina.render.SpriteAnimationSystem;
 import mandarina.render.TextureData;
+import mandarina.render.UiModule;
 import mandarina.render.WindowModule;
 
 import java.util.List;
@@ -86,6 +87,11 @@ public final class DemoMain {
         engine.services().register(Camera.class, new Camera());
         engine.install(new SpriteAnimationSystem());
 
+        Assets assets = new Assets();
+        Model crate = assets.model(CRATE_OBJ, CRATE_TEXTURE);
+        TextureData checker = assets.texture(CRATE_TEXTURE);
+        List<TextureData> pulse = SpriteTextures.pulseFrames();
+
         if (!config.headless()) {
             InputMap inputMap = InputMap.builder()
                     .bind("pause", Key.SPACE)
@@ -114,6 +120,8 @@ public final class DemoMain {
             engine.install(firstPerson);
             engine.install(new DemoCameraMode(orbit, firstPerson));
             engine.install(new DemoControls());
+            engine.install(new UiModule());
+            engine.install(new DemoHud(checker));
             engine.install(new Renderer3D());
         } else {
             engine.install(new MetricsLogger());
@@ -129,10 +137,7 @@ public final class DemoMain {
             return;
         }
 
-        Assets assets = new Assets();
-        Model crate = assets.model(CRATE_OBJ, CRATE_TEXTURE);
-        TextureData checker = assets.texture(CRATE_TEXTURE);
-        populate(engine.world(), crate, checker, SpriteTextures.pulseFrames());
+        populate(engine.world(), crate, checker, pulse);
         EngineLog.info("demo", "mundo con " + engine.world().entityCount() + " entidades; "
                 + (config.headless() ? "modo headless" : "ventana " + config.windowWidth() + "x" + config.windowHeight()));
 

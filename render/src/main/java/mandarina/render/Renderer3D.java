@@ -30,6 +30,10 @@ import java.util.Map;
  *
  * <p>Está solo en la prioridad 1000, así que corre en el hilo del bucle y el
  * contexto OpenGL nunca sale del hilo principal.
+ *
+ * <p>Si el servicio {@link Ui} está publicado (por {@link UiModule}), dibuja la
+ * UI después de los sprites y antes del overlay de métricas. La UI es opcional:
+ * sin {@code UiModule} el renderer funciona igual.
  */
 @EngineModule(id = "render", priority = 1000, autoInstall = false)
 public final class Renderer3D implements FreeStep {
@@ -90,6 +94,8 @@ public final class Renderer3D implements FreeStep {
     private Texture whiteTexture;
     private TextOverlay overlay;
     private SpritePass spritePass;
+    private Ui ui;
+    private UiRenderer uiRenderer;
     private double titleTimer;
 
     @Override
@@ -103,6 +109,10 @@ public final class Renderer3D implements FreeStep {
         whiteTexture = new Texture(TextureData.solid(1, 1, Vec3.ONE));
         overlay = new TextOverlay();
         spritePass = new SpritePass(this::textureFor);
+        ui = services.find(Ui.class).orElse(null);
+        if (ui != null) {
+            uiRenderer = new UiRenderer(this::textureFor);
+        }
 
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
@@ -151,6 +161,10 @@ public final class Renderer3D implements FreeStep {
         }
 
         spritePass.draw(world, camera, projection, view, (float) frame.alpha());
+
+        if (uiRenderer != null) {
+            uiRenderer.draw(ui, width, height);
+        }
 
         Metrics.Snapshot snapshot = metrics.snapshot();
         overlay.draw(width, height, overlayLines(snapshot, frame));
@@ -208,6 +222,11 @@ public final class Renderer3D implements FreeStep {
 
     @Override
     public void onStop() {
+        if (uiRenderer != null) {
+            uiRenderer.close();
+            uiRenderer = null;
+        }
+        ui = null;
         if (spritePass != null) {
             spritePass.close();
             spritePass = null;

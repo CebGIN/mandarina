@@ -330,11 +330,31 @@ mantener el estado mutable por entidad.
 **Coste:** no hay batching por textura ni atlas; cada sprite es una llamada de
 dibujo. Es suficiente para la demo y deja el camino abierto a un pase por lotes.
 
+## 24. UI inmediata con comandos por frame
+
+**Decisión:** la UI es inmediata. `Ui` acumula órdenes de texto, rectángulo e
+imagen en capas; `UiModule` las limpia al principio de cada frame y
+`Renderer3D` las dibuja en una pasada interna después de los sprites.
+
+**Alternativas descartadas:** un árbol de widgets retenido con eventos, o un
+módulo `UiRenderer` independiente que compita por el swap de buffers.
+
+**Motivo:** para HUD, menús y depuración, reconstruir la UI cada frame elimina
+estado duplicado y problemas de sincronización. Mantener el pase dentro del
+renderer conserva el orden de OpenGL y el intercambio de buffers; `UiModule`
+solo reserva la prioridad y publica el servicio.
+
+**Coste:** no hay widgets interactivos, foco ni layout automático; el consumidor
+calcula posiciones con anclas. La fuente es bitmap 5x7 y el texto se dibuja
+píxel a píxel, así que no sirve para párrafos largos.
+
 ## Pendientes razonables
 
 - Índice de consultas si el perfil lo pide.
 - Carga de glTF, materiales `.mtl` y más luces.
 - Instancing, atlas de sprites y batching por textura.
+- Widgets de UI interactivos, foco y layout automático.
+- Atlas de fuente y texto multilínea.
 - Liberación de assets por escena.
 - macOS y empaquetado de la distribución por plataforma.
 - Un detector de accesos concurrentes al `World` en modo debug.

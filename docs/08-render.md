@@ -14,7 +14,8 @@ igual.
 | `OrbitCameraController` | 900 | libre | Orbitar y hacer zoom con el ratón |
 | `FirstPersonCameraController` | 901 | libre | Mirar en primera persona y, opcionalmente, desplazarse |
 | `DemoControls` | 950 | libre | Teclado de la demo (vive en `demo`, no en `render`) |
-| `Renderer3D` | 1000 | libre | Dibujar mallas, sprites, overlay y swap de buffers |
+| `UiModule` | 970 | libre | Publicar `Ui` y limpiarlo cada frame (opt-in) |
+| `Renderer3D` | 1000 | libre | Dibujar mallas, sprites, UI, overlay y swap de buffers |
 
 Todas están solas en su tier, así que el motor las ejecuta en el hilo del bucle.
 El renderer es el último: la simulación, la entrada y la cámara ya terminaron.
@@ -184,6 +185,27 @@ engine.install(new SpriteAnimationSystem());
 
 El detalle está en [Sprites y billboards](18-sprites.md).
 
+## 4.3 UI de pantalla
+
+`UiModule` publica un servicio `Ui` inmediato para HUD y menús. El renderer lo
+dibuja después de los sprites y antes del overlay de métricas:
+
+```java
+engine.install(new UiModule());
+```
+
+Un módulo consumidor añade órdenes con anclas relativas a la ventana:
+
+```java
+ui.layer(UiLayer.HUD);
+ui.rect(Anchor.BOTTOM_LEFT, 16, -16, 360, 112, panel);
+ui.text("VIDA 100", Anchor.TOP_LEFT, 16, 16, 2, white);
+ui.image(icon, Anchor.TOP_RIGHT, -16, 16, 96, 96);
+```
+
+La UI se limpia automáticamente al principio de cada frame. El detalle está en
+[UI de pantalla](19-ui.md).
+
 ## 5. Entrada
 
 La demo y los controles de cámara consultan **acciones**, no códigos de GLFW.
@@ -223,10 +245,11 @@ módulo lee entrada después del renderer, ya verá los contadores a cero.
 
 ## 6. Recursos y cierre
 
-`Renderer3D.onStop()` libera el overlay, la malla y el shader. `WindowModule.onStop()`
-cierra la ventana y termina GLFW. El orden de parada es inverso a la prioridad:
-primero el render (1000), después la ventana (0), así que el contexto sigue vivo
-mientras se liberan los recursos de GPU.
+`Renderer3D.onStop()` libera el overlay, la UI, las mallas, las texturas y el
+shader. `WindowModule.onStop()` cierra la ventana y termina GLFW. El orden de
+parada es inverso a la prioridad: primero el render (1000), después la UI (970) y
+la ventana (0), así que el contexto sigue vivo mientras se liberan los recursos
+de GPU.
 
 Si la ventana se cierra con la X, `WindowModule` pide el apagado al motor; el
 frame actual termina y se ejecuta el cierre ordenado.
@@ -255,10 +278,10 @@ La demo también funciona en macOS si se añaden los nativos `natives-macos` y
 - Sin animación esquelética.
 - Una luz direccional; no hay sombras.
 - Sin post-proceso ni framebuffer intermedio.
-- Sin texto de juego; el overlay es para depuración.
+- Sin texto de juego con tipografía variable; la UI usa una fuente bitmap 5x7.
 - Sin instancing: un draw call por entidad.
 - Una ventana por proceso.
 
 El propósito es demostrar el bucle y el ECS con una escena 3D real, no competir
 con un motor gráfico. La estructura (`ShaderProgram`, `Mesh`, `Texture`,
-`Camera`, `TextOverlay`) está pensada para crecer sin tocar el núcleo.
+`Camera`, `TextOverlay`, `Ui`) está pensada para crecer sin tocar el núcleo.

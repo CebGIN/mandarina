@@ -14,12 +14,13 @@ allprojects {
 subprojects {
     apply plugin: 'java-library'
 
-    // El proyecto fija Java 21 (API y bytecode). Se puede compilar con cualquier
-    // JDK 21 o superior; no se usa toolchain para no atar el build a una ruta de
-    // instalación concreta.
+    // El proyecto fija Java 21 (API y bytecode). Gradle usa un toolchain 21:
+    // si no está instalado, el resolvedor Foojay lo descarga. Así `./gradlew`
+    // funciona con el JDK 17 del sistema sin exigir un JAVA_HOME manual.
     java {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
     }
 
     tasks.withType(JavaCompile).configureEach {

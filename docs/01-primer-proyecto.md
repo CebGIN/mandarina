@@ -2,7 +2,9 @@
 
 ## 1. Requisitos
 
-- JDK 21 o superior (`java -version`).
+- JDK 17 o superior para arrancar Gradle.
+- El build usa un toolchain Java 21; si falta, Gradle lo descarga la primera vez
+  (necesita red). Si ya tienes JDK 21, se usa directamente.
 - Linux o Windows.
 - Nada más: Gradle viene en el wrapper y las dependencias se descargan de Maven
   Central la primera vez.

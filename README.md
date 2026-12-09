@@ -7,12 +7,15 @@ existe para demostrar que el bucle funciona, no al revés.
 
 ## Requisitos
 
-- JDK 21 o superior.
+- JDK 17 o superior para ejecutar Gradle.
+- El build usa un **toolchain Java 21**: si el JDK 21 no está instalado, Gradle
+  lo descarga automáticamente la primera vez (necesita red). Si ya tienes JDK 21,
+  no descarga nada.
 - Linux o Windows.
 - No hace falta instalar Gradle: el wrapper está incluido.
 
-El build fija `--release 21`, así que se puede compilar con un JDK más nuevo sin
-subir la versión mínima del proyecto.
+El build fija `--release 21`; el toolchain evita depender del `JAVA_HOME` del
+sistema.
 
 ## Arranque rápido
 

@@ -1,5 +1,21 @@
 # Problemas frecuentes
 
+## Build
+
+### `release version 21 not supported`
+
+El `JAVA_HOME` apunta a un JDK 17 y el build no encontró el toolchain 21. El
+proyecto configura un toolchain 21 y el resolvedor Foojay lo descarga si falta.
+Comprueba:
+
+- Que el primer build tenga conexión (la descarga del JDK 21 ocurre una vez).
+- `./gradlew -q javaToolchains` para ver los JDK detectados.
+- Si trabajas sin red, instala un JDK 21 y define `JAVA_HOME` o
+  `org.gradle.java.installations.paths`.
+
+No hace falta cambiar el `release` del proyecto a 17: el toolchain mantiene el
+bytecode y la API en 21 aunque Gradle arranque con el JDK 17 del sistema.
+
 ## Arranque y ventana
 
 ### `No se pudo inicializar GLFW`

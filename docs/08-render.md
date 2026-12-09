@@ -14,7 +14,8 @@ igual.
 | `OrbitCameraController` | 900 | libre | Orbitar y hacer zoom con el ratón |
 | `FirstPersonCameraController` | 901 | libre | Mirar en primera persona y, opcionalmente, desplazarse |
 | `DemoControls` | 950 | libre | Teclado de la demo (vive en `demo`, no en `render`) |
-| `UiModule` | 970 | libre | Publicar `Ui` y limpiarlo cada frame (opt-in) |
+| `UiLayoutModule` | 965 | libre | Recalcular el árbol de layout (opt-in) |
+| `UiModule` | 970 | libre | Publicar `Ui` y capturar la entrada del frame (opt-in) |
 | `Renderer3D` | 1000 | libre | Dibujar mallas, sprites, UI, overlay y swap de buffers |
 
 Todas están solas en su tier, así que el motor las ejecuta en el hilo del bucle.
@@ -205,6 +206,19 @@ ui.image(icon, Anchor.TOP_RIGHT, -16, 16, 96, 96);
 
 La UI se limpia automáticamente al principio de cada frame. El detalle está en
 [UI de pantalla](19-ui.md).
+
+Para menús con widgets y layout automático se instala además
+`UiLayoutModule`:
+
+```java
+engine.services().register(UiLayout.class, new UiLayout());
+engine.install(new UiLayoutModule()); // prioridad 965
+engine.install(new UiModule());       // prioridad 970
+```
+
+El árbol de `UiLayout` se calcula antes de que la UI dibuje. Los widgets usan
+`UiId`, foco, ratón y estilos. El detalle está en
+[UI interactiva y layout automático](20-ui-interactiva.md).
 
 ## 5. Entrada
 

@@ -16,7 +16,7 @@ graph TD
 |---|---|---|
 | `engine` | Bucle, ECS, matemática, servicios, configuración, logging | Solo el JDK |
 | `processor` | `@EngineModule` se lee desde `engine`; genera el registro | `engine` |
-| `render` | LWJGL/GLFW/OpenGL, ventana, entrada por acciones, cámara, cubos, sprites, UI y overlay | `engine` |
+| `render` | LWJGL/GLFW/OpenGL, ventana, entrada por acciones, cámara, cubos, sprites, UI, layout y overlay | `engine` |
 | `collision` | AABB/OBB, raycast, triggers y `moveAndSlide` | `engine` |
 | `demo` | Escena, sistemas y controles | `engine`, `render`, procesador |
 

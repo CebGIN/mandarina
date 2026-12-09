@@ -37,14 +37,16 @@ gradlew.bat :demo:run
 Controles de la demo: `Espacio` pausa, `.` avanza un paso, `+`/`-` cambia la
 escala de tiempo, `0` la reinicia, `R` añade o quita un sistema en caliente,
 `C` alterna cámara orbital / primera persona, `Esc` o `Q` cierran. En primera
-persona, el ratón mira y `WASD` o las flechas desplazan la cámara.
+persona, el ratón mira y `WASD` o las flechas desplazan la cámara. Al pausar se
+abre un menú con `CONTINUAR`, `PASO` y `SALIR`, navegable con el ratón o con
+`Tab` y `Enter`.
 
 ## Estructura
 
 ```
 engine/      núcleo sin LWJGL: bucle, ECS, matemática, servicios, configuración
 processor/   anotación @EngineModule y generador del registro en compilación
-render/      módulo LWJGL/OpenGL 3.3: ventana, entrada, cámara, mallas, sprites, UI, overlay
+render/      módulo LWJGL/OpenGL 3.3: ventana, entrada, cámara, mallas, sprites, UI, layout, overlay
 collision/   AABB/OBB, raycast, movimiento con deslizamiento y escalones
 demo/        escena de cubos, sistemas y controles
 docs/        manual de referencia en español
@@ -85,8 +87,9 @@ colores. La carga de assets está en
   renderer dibuja con `alpha`; si no se instala, todo sigue funcionando.
 - **Sprites genéricos.** Quads texturizados con billboard, capas, transparencia
   y animación por fotogramas; sin enemigos ni reglas de juego.
-- **UI inmediata.** HUD y menús con texto, rectángulos e imágenes, capas y anclas
-  que sobreviven al redimensionado; sin widgets retenidos ni estado entre frames.
+- **UI inmediata con layout.** HUD y menús con texto, rectángulos, imágenes,
+  botones, sliders, foco y ratón. El layout se recalcula en un módulo del bucle;
+  el árbol guarda geometría, no widgets retenidos.
 - **Consumible desde otro repo.** `maven-publish` y composite build para que el
   juego viva fuera del motor.
 
@@ -102,8 +105,8 @@ que hace distinto a Mandarina.
 Primera versión funcional: bucle, ECS, procesador, matemática, render 3D mínimo,
 carga de mallas OBJ y texturas PNG/JPEG, entrada por acciones, cámaras orbital y
 en primera persona, interpolación opt-in, sprites con billboard y animación,
-UI inmediata para HUD y menús, colisión AABB/OBB con raycast y movimiento,
-publicación Maven, demo y tests. La recarga de clases en caliente no está
-implementada; el alta y baja de piezas sí.
+UI inmediata e interactiva para HUD y menús, con layout automático, foco y ratón,
+colisión AABB/OBB con raycast y movimiento, publicación Maven, demo y tests. La
+recarga de clases en caliente no está implementada; el alta y baja de piezas sí.
 El render no carga materiales `.mtl` ni glTF: dibuja mallas OBJ texturizadas con
 un shader con iluminación direccional.

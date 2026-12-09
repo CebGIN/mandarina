@@ -1,43 +1,53 @@
 package demo;
 
+import mandarina.core.EngineControl;
 import mandarina.core.EngineModule;
 import mandarina.core.EngineServices;
 import mandarina.core.FreeStep;
 import mandarina.core.FrameContext;
 import mandarina.core.Metrics;
 import mandarina.ecs.World;
+import mandarina.input.Input;
 import mandarina.math.Vec4;
 import mandarina.render.Anchor;
 import mandarina.render.TextureData;
 import mandarina.render.Ui;
+import mandarina.render.UiId;
 import mandarina.render.UiLayer;
+import mandarina.render.UiLayout;
+import mandarina.render.UiRect;
+import mandarina.render.UiStyle;
 
 import java.util.Locale;
 
 /**
- * HUD de ejemplo de la demo, construido con la UI inmediata del motor.
+ * HUD y menú de pausa de la demo, construidos con la UI interactiva.
  *
- * <p>No es parte del motor: es un consumidor genérico que muestra panel de
- * métricas, imagen, cruz central y aviso de pausa. Corre en la prioridad 990,
- * después de que {@code UiModule} (970) limpie la UI y antes de
- * {@code Renderer3D} (1000) la dibuje.
- *
- * <p>Usa anclas y offsets relativos a los bordes, así que la composición
- * sobrevive a un redimensionado de la ventana.
+ * <p>No es parte del motor: muestra panel de métricas, imagen, cruz central y un
+ * menú modal con botones navegables por ratón o teclado. Los rectángulos vienen
+ * de {@link UiLayout}, que se recalcula en el bucle antes de este módulo.
  */
 @EngineModule(id = "demo-hud", priority = 990, autoInstall = false)
 public final class DemoHud implements FreeStep {
 
-    private static final Vec4 PANEL = new Vec4(0.02f, 0.03f, 0.06f, 0.72f);
+    private static final UiId CONTINUE = UiId.of("menu.continue");
+    private static final UiId STEP = UiId.of("menu.step");
+    private static final UiId QUIT = UiId.of("menu.quit");
+
     private static final Vec4 ACCENT = new Vec4(1.0f, 0.72f, 0.30f, 1f);
     private static final Vec4 TEXT = new Vec4(0.92f, 0.95f, 0.99f, 1f);
     private static final Vec4 MUTED = new Vec4(0.62f, 0.68f, 0.78f, 1f);
-    private static final Vec4 SHADE = new Vec4(0.01f, 0.02f, 0.04f, 0.86f);
 
     private final TextureData icon;
+    private final UiStyle style = UiStyle.defaults();
+
     private Ui ui;
+    private UiLayout layout;
     private Metrics metrics;
     private World world;
+    private EngineControl control;
+    private Input input;
+    private boolean pausedLastFrame;
 
     /**
      * @param icon textura que se muestra en la esquina superior derecha
@@ -49,40 +59,84 @@ public final class DemoHud implements FreeStep {
     @Override
     public void onStart(EngineServices services) {
         ui = services.require(Ui.class, "demo-hud");
+        layout = services.require(UiLayout.class, "demo-hud");
         metrics = services.require(Metrics.class, "demo-hud");
         world = services.require(World.class, "demo-hud");
+        control = services.require(EngineControl.class, "demo-hud");
+        input = services.require(Input.class, "demo-hud");
     }
 
     @Override
     public void onFrame(FrameContext frame) {
-        Metrics.Snapshot snapshot = metrics.snapshot();
+        boolean paused = frame.paused();
+        if (paused && !pausedLastFrame) {
+            ui.focus(CONTINUE);
+            if (input.isCursorCaptured()) {
+                input.setCursorCaptured(false);
+            }
+        } else if (!paused && pausedLastFrame) {
+            ui.clearFocus();
+        }
+        pausedLastFrame = paused;
 
-        ui.layer(UiLayer.HUD);
-        ui.rect(Anchor.BOTTOM_LEFT, 16, -16, 360, 112, PANEL);
-        ui.rect(Anchor.BOTTOM_LEFT, 16, -16, 4, 112, ACCENT);
-        ui.text("MANDARINA UI", Anchor.BOTTOM_LEFT, 30, -104, 2.2f, ACCENT);
-        ui.text(String.format(Locale.ROOT, "FPS %.0f   FRAME %.2f MS",
-                snapshot.fps(), snapshot.lastFrameMillis()), Anchor.BOTTOM_LEFT, 30, -80, 1.6f, TEXT);
-        ui.text(String.format(Locale.ROOT, "ENTIDADES %d   MODULOS %d",
-                world.entityCount(), snapshot.modules().size()), Anchor.BOTTOM_LEFT, 30, -60, 1.6f, MUTED);
-        ui.text(String.format(Locale.ROOT, "ESCALA %.2f   %s",
-                frame.timeScale(), frame.paused() ? "PAUSA" : "EN MARCHA"),
-                Anchor.BOTTOM_LEFT, 30, -40, 1.6f, MUTED);
-
-        ui.image(icon, Anchor.TOP_RIGHT, -16, 16, 100, 100, new Vec4(1, 1, 1, 0.92f));
-        ui.text("EN VIVO", Anchor.TOP_RIGHT, -16, 122, 1.4f, MUTED);
-
-        // Cruz central: dos rectángulos finos.
-        ui.rect(Anchor.CENTER, -1, -10, 2, 20, TEXT);
-        ui.rect(Anchor.CENTER, -10, -1, 20, 2, TEXT);
-
-        if (frame.paused()) {
-            ui.layer(UiLayer.MENU);
-            ui.rect(Anchor.CENTER, 0, 0, 380, 108, SHADE);
-            ui.rect(Anchor.CENTER, 0, -50, 380, 4, ACCENT);
-            ui.text("PAUSA", Anchor.CENTER, 0, -22, 4f, ACCENT);
-            ui.text("ESPACIO PARA CONTINUAR", Anchor.CENTER, 0, 26, 1.6f, MUTED);
+        drawHud();
+        drawCrosshair();
+        if (paused) {
+            drawPauseMenu();
         }
         ui.layer(UiLayer.DEFAULT);
+    }
+
+    private void drawHud() {
+        ui.layer(UiLayer.HUD);
+        UiRect hud = layout.rect("hud");
+        ui.panel(hud, style);
+        ui.rect(hud.x(), hud.y(), 4, hud.height(), ACCENT);
+
+        UiRect title = layout.rect("hud.title");
+        UiRect line1 = layout.rect("hud.line1");
+        UiRect line2 = layout.rect("hud.line2");
+        UiRect line3 = layout.rect("hud.line3");
+
+        ui.text("MANDARINA UI", title.x(), title.y(), 2.2f, ACCENT);
+
+        Metrics.Snapshot snapshot = metrics.snapshot();
+        ui.text(String.format(Locale.ROOT, "FPS %.0f   FRAME %.2f MS",
+                snapshot.fps(), snapshot.lastFrameMillis()), line1.x(), line1.y(), 1.6f, TEXT);
+        ui.text(String.format(Locale.ROOT, "ENTIDADES %d   MODULOS %d",
+                world.entityCount(), snapshot.modules().size()), line2.x(), line2.y(), 1.6f, MUTED);
+        ui.text(String.format(Locale.ROOT, "ESCALA %.2f   %s",
+                control.timeScale(), control.isPaused() ? "PAUSA" : "EN MARCHA"),
+                line3.x(), line3.y(), 1.6f, MUTED);
+
+        UiRect image = layout.rect("image.slot");
+        ui.image(icon, image.x(), image.y(), image.width(), image.height(),
+                new Vec4(1, 1, 1, 0.92f));
+        ui.text("EN VIVO", Anchor.TOP_RIGHT, -16, 122, 1.4f, MUTED);
+    }
+
+    private void drawCrosshair() {
+        ui.rect(Anchor.CENTER, -1, -10, 2, 20, TEXT);
+        ui.rect(Anchor.CENTER, -10, -1, 20, 2, TEXT);
+    }
+
+    private void drawPauseMenu() {
+        ui.layer(UiLayer.MENU);
+        ui.modal(true);
+        UiRect menu = layout.rect("menu");
+        ui.panel(menu, style);
+        ui.rect(menu.x(), menu.y(), menu.width(), 4, ACCENT);
+        ui.textCentered("PAUSA", layout.rect("menu.title"), 3.2f, ACCENT);
+
+        if (ui.button(CONTINUE, layout.rect("menu.continue"), "CONTINUAR", style, true)) {
+            control.resume();
+        }
+        if (ui.button(STEP, layout.rect("menu.step"), "PASO", style, true)) {
+            control.stepOnce();
+        }
+        if (ui.button(QUIT, layout.rect("menu.quit"), "SALIR", style, true)) {
+            control.requestShutdown();
+        }
+        ui.textCentered("TAB/ENTER O RATON", layout.rect("menu.hint"), 1.4f, MUTED);
     }
 }

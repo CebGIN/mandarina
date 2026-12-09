@@ -149,8 +149,8 @@ final class UiRenderer implements AutoCloseable {
         float scale = text.scale();
         float textWidth = BitmapFont.textWidth(content, scale);
         float textHeight = BitmapFont.textHeight(scale);
-        float x = UiLayout.originX(text.anchor(), width, textWidth, text.offsetX());
-        float y = UiLayout.originY(text.anchor(), height, textHeight, text.offsetY());
+        float x = AnchorMath.originX(text.anchor(), width, textWidth, text.offsetX());
+        float y = AnchorMath.originY(text.anchor(), height, textHeight, text.offsetY());
 
         use(whiteTexture());
         Vec4 color = text.color();
@@ -175,16 +175,16 @@ final class UiRenderer implements AutoCloseable {
     }
 
     private void drawRect(Ui.Rect rect) {
-        float x = UiLayout.originX(rect.anchor(), width, rect.width(), rect.offsetX());
-        float y = UiLayout.originY(rect.anchor(), height, rect.height(), rect.offsetY());
+        float x = AnchorMath.originX(rect.anchor(), width, rect.width(), rect.offsetX());
+        float y = AnchorMath.originY(rect.anchor(), height, rect.height(), rect.offsetY());
         use(whiteTexture());
         addQuad(x, y, rect.width(), rect.height(), rect.color(),
                 0.5f, 0.5f, 0.5f, 0.5f);
     }
 
     private void drawImage(Ui.Image image) {
-        float x = UiLayout.originX(image.anchor(), width, image.width(), image.offsetX());
-        float y = UiLayout.originY(image.anchor(), height, image.height(), image.offsetY());
+        float x = AnchorMath.originX(image.anchor(), width, image.width(), image.offsetX());
+        float y = AnchorMath.originY(image.anchor(), height, image.height(), image.offsetY());
         use(textureResolver.apply(image.texture()));
         addQuad(x, y, image.width(), image.height(), image.tint(),
                 0f, 1f, 1f, 0f);

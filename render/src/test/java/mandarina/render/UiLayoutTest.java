@@ -3,63 +3,154 @@ package mandarina.render;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UiLayoutTest {
 
     @Test
-    void leftAnchorsStartAtZero() {
-        assertEquals(0, UiLayout.originX(Anchor.TOP_LEFT, 800, 100, 0));
-        assertEquals(0, UiLayout.originX(Anchor.CENTER_LEFT, 800, 100, 0));
-        assertEquals(0, UiLayout.originX(Anchor.BOTTOM_LEFT, 800, 100, 0));
+    void panelUsesAnchorAndPadding() {
+        UiLayout layout = new UiLayout();
+        layout.panel("p", Anchor.CENTER, 400, 200, UiInsets.all(20))
+                .slot("p.slot");
+
+        layout.compute(800, 600);
+
+        assertEquals(new UiRect(200, 200, 400, 200), layout.rect("p"));
+        assertEquals(new UiRect(220, 220, 360, 160), layout.rect("p.slot"));
     }
 
     @Test
-    void horizontalAnchorsCenters() {
-        assertEquals(350, UiLayout.originX(Anchor.TOP_CENTER, 800, 100, 0));
-        assertEquals(350, UiLayout.originX(Anchor.CENTER, 800, 100, 0));
-        assertEquals(350, UiLayout.originX(Anchor.BOTTOM_CENTER, 800, 100, 0));
+    void columnStacksFixedSlotsWithGap() {
+        UiLayout layout = new UiLayout();
+        layout.panel("p", Anchor.TOP_LEFT, 300, 300)
+                .column("c", 10)
+                .slot("a", 40)
+                .slot("b", 60);
+
+        layout.compute(800, 600);
+
+        assertEquals(new UiRect(0, 0, 300, 40), layout.rect("a"));
+        assertEquals(new UiRect(0, 50, 300, 60), layout.rect("b"));
     }
 
     @Test
-    void rightAnchorsAlignRightEdge() {
-        assertEquals(700, UiLayout.originX(Anchor.TOP_RIGHT, 800, 100, 0));
-        assertEquals(700, UiLayout.originX(Anchor.CENTER_RIGHT, 800, 100, 0));
-        assertEquals(700, UiLayout.originX(Anchor.BOTTOM_RIGHT, 800, 100, 0));
+    void fillSlotsShareRemainingSpace() {
+        UiLayout layout = new UiLayout();
+        layout.panel("p", Anchor.TOP_LEFT, 300, 300)
+                .column("c", 10)
+                .slot("a", 40)
+                .slot("f1", UiSize.fill())
+                .slot("f2", UiSize.fill());
+
+        layout.compute(800, 600);
+
+        assertEquals(new UiRect(0, 0, 300, 40), layout.rect("a"));
+        assertEquals(new UiRect(0, 50, 300, 120), layout.rect("f1"));
+        assertEquals(new UiRect(0, 180, 300, 120), layout.rect("f2"));
     }
 
     @Test
-    void verticalAnchorsStartAtZero() {
-        assertEquals(0, UiLayout.originY(Anchor.TOP_LEFT, 600, 50, 0));
-        assertEquals(0, UiLayout.originY(Anchor.TOP_CENTER, 600, 50, 0));
-        assertEquals(0, UiLayout.originY(Anchor.TOP_RIGHT, 600, 50, 0));
+    void rowStacksHorizontally() {
+        UiLayout layout = new UiLayout();
+        layout.panel("p", Anchor.TOP_LEFT, 300, 100)
+                .row("r", 10)
+                .slot("a", 50)
+                .slot("b", UiSize.fill());
+
+        layout.compute(800, 600);
+
+        assertEquals(new UiRect(0, 0, 50, 100), layout.rect("a"));
+        assertEquals(new UiRect(60, 0, 240, 100), layout.rect("b"));
     }
 
     @Test
-    void middleAnchorsCenterVertically() {
-        assertEquals(275, UiLayout.originY(Anchor.CENTER_LEFT, 600, 50, 0));
-        assertEquals(275, UiLayout.originY(Anchor.CENTER, 600, 50, 0));
-        assertEquals(275, UiLayout.originY(Anchor.CENTER_RIGHT, 600, 50, 0));
+    void alignmentAppliesOnCrossAxis() {
+        UiLayout layout = new UiLayout();
+        layout.panel("p", Anchor.TOP_LEFT, 300, 100)
+                .row("r", 0)
+                .align(UiAlign.CENTER)
+                .slot("a", UiSize.percent(0.5f), UiSize.fixed(20));
+
+        layout.compute(800, 600);
+
+        assertEquals(new UiRect(0, 40, 150, 20), layout.rect("a"));
     }
 
     @Test
-    void bottomAnchorsAlignBottomEdge() {
-        assertEquals(550, UiLayout.originY(Anchor.BOTTOM_LEFT, 600, 50, 0));
-        assertEquals(550, UiLayout.originY(Anchor.BOTTOM_CENTER, 600, 50, 0));
-        assertEquals(550, UiLayout.originY(Anchor.BOTTOM_RIGHT, 600, 50, 0));
+    void nestedColumnAndRowCompute() {
+        UiLayout layout = new UiLayout();
+        UiLayout.Column column = layout
+                .panel("p", Anchor.TOP_LEFT, 300, 300, UiInsets.all(10))
+                .column("c", 10)
+                .slot("title", 20);
+        column.row("body", 10)
+                .slot("left", 100)
+                .slot("right", UiSize.fill());
+
+        layout.compute(800, 600);
+
+        assertEquals(new UiRect(10, 10, 280, 20), layout.rect("title"));
+        assertEquals(new UiRect(10, 40, 280, 250), layout.rect("body"));
+        assertEquals(new UiRect(10, 40, 100, 250), layout.rect("left"));
+        assertEquals(new UiRect(120, 40, 170, 250), layout.rect("right"));
     }
 
     @Test
-    void offsetsAreAddedToAnchorBase() {
-        assertEquals(16, UiLayout.originX(Anchor.BOTTOM_LEFT, 800, 100, 16));
-        assertEquals(684, UiLayout.originX(Anchor.BOTTOM_RIGHT, 800, 100, -16));
-        assertEquals(390, UiLayout.originX(Anchor.CENTER, 800, 100, 40));
-        assertEquals(526, UiLayout.originY(Anchor.BOTTOM_LEFT, 600, 50, -24));
-        assertEquals(235, UiLayout.originY(Anchor.CENTER, 600, 50, -40));
+    void multipleRootsAreIndependent() {
+        UiLayout layout = new UiLayout();
+        layout.panel("a", Anchor.TOP_LEFT, 100, 50).slot("a.slot");
+        layout.panel("b", Anchor.BOTTOM_RIGHT, 100, 50, UiInsets.NONE, -10, -10)
+                .slot("b.slot");
+
+        layout.compute(800, 600);
+
+        assertEquals(new UiRect(0, 0, 100, 50), layout.rect("a"));
+        assertEquals(new UiRect(690, 540, 100, 50), layout.rect("b"));
     }
 
     @Test
-    void elementLargerThanParentStillWorks() {
-        assertEquals(-100, UiLayout.originX(Anchor.CENTER, 100, 300, 0));
-        assertEquals(-50, UiLayout.originY(Anchor.CENTER, 100, 200, 0));
+    void clearRemovesRoots() {
+        UiLayout layout = new UiLayout();
+        layout.panel("p", Anchor.CENTER, 100, 100).slot("s");
+        assertTrue(!layout.isEmpty());
+
+        layout.clear();
+
+        assertTrue(layout.isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> layout.rect("p"));
+    }
+
+    @Test
+    void rectBeforeComputeFails() {
+        UiLayout layout = new UiLayout();
+        layout.panel("p", Anchor.CENTER, 100, 100).slot("s");
+
+        assertThrows(IllegalArgumentException.class, () -> layout.rect("p"));
+    }
+
+    @Test
+    void duplicateIdsFail() {
+        UiLayout layout = new UiLayout();
+        layout.panel("p", Anchor.CENTER, 100, 100);
+
+        assertThrows(IllegalArgumentException.class, () -> layout.panel("p", Anchor.CENTER, 10, 10));
+    }
+
+    @Test
+    void duplicatePanelChildFails() {
+        UiLayout layout = new UiLayout();
+        UiLayout.Panel panel = layout.panel("p", Anchor.CENTER, 100, 100);
+        panel.slot("s");
+
+        assertThrows(IllegalStateException.class, () -> panel.column("c", 0));
+    }
+
+    @Test
+    void negativeGapFails() {
+        UiLayout layout = new UiLayout();
+        UiLayout.Column column = layout.panel("p", Anchor.CENTER, 100, 100).column("c", 0);
+
+        assertThrows(IllegalArgumentException.class, () -> column.gap(-1));
     }
 }

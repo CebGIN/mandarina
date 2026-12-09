@@ -182,3 +182,4 @@ ids son los de `@EngineModule(id = ...)`; un id desconocido es un error.
 - [Publicación](17-publicacion.md) para consumir el motor desde otro repo.
 - [Sprites y billboards](18-sprites.md) para quads, animación y orden de dibujo.
 - [UI de pantalla](19-ui.md) para HUD, capas, anclas, texto e imágenes.
+- [UI interactiva y layout automático](20-ui-interactiva.md) para widgets, foco y ratón.

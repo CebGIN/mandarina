@@ -37,6 +37,18 @@ public interface InputSource {
      */
     boolean wasMousePressed(MouseButton button);
 
+    /**
+     * @param button botón consultado
+     * @return {@code true} si se soltó en este frame
+     */
+    boolean wasMouseReleased(MouseButton button);
+
+    /** @return posición X del cursor en coordenadas de framebuffer */
+    float mouseX();
+
+    /** @return posición Y del cursor en coordenadas de framebuffer */
+    float mouseY();
+
     /** @return movimiento horizontal acumulado del cursor en este frame */
     float mouseDeltaX();
 

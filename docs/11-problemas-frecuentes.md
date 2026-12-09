@@ -397,6 +397,60 @@ la ventana en cada frame.
 
 `Ui.text` valida la escala. Usa un valor positivo, por ejemplo `1.5f` o `2f`.
 
+### La UI no reacciona al ratón
+
+- Falta `UiModule`; sin él no se construye el `UiInput` y los widgets no reciben
+  hover ni clics.
+- El cursor está capturado: la UI ignora el ratón. Libera con
+  `input.setCursorCaptured(false)` al abrir el menú.
+- El `UiId` cambia entre frames o no es único.
+- El rectángulo del widget no contiene el cursor.
+- El widget está deshabilitado.
+
+### El botón no se activa
+
+El clic se dispara al **soltar** dentro del rectángulo. Si el botón se pulsó y se
+soltó fuera, no hay clic. Comprueba que el rectángulo no cambie entre la pulsación
+y la liberación.
+
+### `Tab` no mueve el foco
+
+- No hay widgets interactivos declarados en el frame anterior.
+- El widget está deshabilitado y no entra en el orden de foco.
+- `ui.clearFocus()` se llama cada frame.
+- El foco se calcula con el orden del frame anterior; en el primer frame tras
+  abrir un menú, usa `ui.focus(id)`.
+
+### El menú no bloquea el juego
+
+`ui.modal(true)` solo afecta a los flags del frame. Los sistemas de juego corren
+antes que la UI, así que leen el estado anterior. Para menús, pausa la simulación.
+Para un HUD clicable, comparte un estado de menú o consulta `wantsMouse()` al
+principio del frame siguiente.
+
+### `El nodo de layout ... todavía no tiene rect`
+
+- Falta instalar `UiLayoutModule` (prioridad 965).
+- El árbol se construye después de 965; constrúyelo en una prioridad menor.
+- No se llamó a `layout.compute(...)` en un test.
+- El panel tiene un id distinto del que se consulta.
+
+### `No hay ningún nodo de layout con id`
+
+El id no se registró. Revisa que el slot se haya añadido con el mismo texto y
+que `layout.clear()` no se haya llamado después de construirlo.
+
+### `Id de layout duplicado`
+
+Dos paneles, columnas, filas o slots usan el mismo id. Los ids son globales
+dentro de un `UiLayout`; usa prefijos por pantalla: `menu.play`, `hud.title`.
+
+### El layout se actualiza un frame tarde
+
+El consumidor construye el árbol después de la prioridad 965. Muévelo a una
+prioridad menor (por ejemplo 950) o construye el árbol una sola vez y solo
+cámbialo cuando cambie la pantalla.
+
 ## Diagnóstico rápido
 
 ```bash

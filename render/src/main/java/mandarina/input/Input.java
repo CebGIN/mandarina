@@ -132,6 +132,24 @@ public final class Input {
         return source.wasMousePressed(Objects.requireNonNull(button, "button"));
     }
 
+    /**
+     * @param button botón consultado
+     * @return {@code true} si se soltó en este frame
+     */
+    public boolean wasMouseReleased(MouseButton button) {
+        return source.wasMouseReleased(Objects.requireNonNull(button, "button"));
+    }
+
+    /** @return posición X del cursor en coordenadas de framebuffer */
+    public float mouseX() {
+        return source.mouseX();
+    }
+
+    /** @return posición Y del cursor en coordenadas de framebuffer */
+    public float mouseY() {
+        return source.mouseY();
+    }
+
     /** @return movimiento horizontal del cursor en este frame */
     public float mouseDeltaX() {
         return source.mouseDeltaX();

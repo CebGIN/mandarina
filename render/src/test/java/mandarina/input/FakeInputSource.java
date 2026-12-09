@@ -12,7 +12,10 @@ public final class FakeInputSource implements InputSource {
     private final Set<Key> keysPressed = EnumSet.noneOf(Key.class);
     private final Set<MouseButton> buttonsDown = EnumSet.noneOf(MouseButton.class);
     private final Set<MouseButton> buttonsPressed = EnumSet.noneOf(MouseButton.class);
+    private final Set<MouseButton> buttonsReleased = EnumSet.noneOf(MouseButton.class);
 
+    private float mouseX;
+    private float mouseY;
     private float mouseDeltaX;
     private float mouseDeltaY;
     private float scrollDelta;
@@ -42,6 +45,13 @@ public final class FakeInputSource implements InputSource {
 
     public FakeInputSource mouseUp(MouseButton button) {
         buttonsDown.remove(button);
+        buttonsReleased.add(button);
+        return this;
+    }
+
+    public FakeInputSource mousePosition(float x, float y) {
+        this.mouseX = x;
+        this.mouseY = y;
         return this;
     }
 
@@ -60,6 +70,7 @@ public final class FakeInputSource implements InputSource {
     public void endFrame() {
         keysPressed.clear();
         buttonsPressed.clear();
+        buttonsReleased.clear();
         mouseDeltaX = 0;
         mouseDeltaY = 0;
         scrollDelta = 0;
@@ -83,6 +94,21 @@ public final class FakeInputSource implements InputSource {
     @Override
     public boolean wasMousePressed(MouseButton button) {
         return buttonsPressed.contains(button);
+    }
+
+    @Override
+    public boolean wasMouseReleased(MouseButton button) {
+        return buttonsReleased.contains(button);
+    }
+
+    @Override
+    public float mouseX() {
+        return mouseX;
+    }
+
+    @Override
+    public float mouseY() {
+        return mouseY;
     }
 
     @Override

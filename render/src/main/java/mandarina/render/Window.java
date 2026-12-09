@@ -44,9 +44,12 @@ public final class Window implements AutoCloseable, InputSource {
     private final boolean[] pressed = new boolean[GLFW.GLFW_KEY_LAST + 1];
     private final boolean[] mouseButtons = new boolean[GLFW.GLFW_MOUSE_BUTTON_LAST + 1];
     private final boolean[] mousePressed = new boolean[GLFW.GLFW_MOUSE_BUTTON_LAST + 1];
+    private final boolean[] mouseReleased = new boolean[GLFW.GLFW_MOUSE_BUTTON_LAST + 1];
 
     private int width;
     private int height;
+    private int windowWidth;
+    private int windowHeight;
     private double cursorX;
     private double cursorY;
     private double lastMouseX;
@@ -107,6 +110,7 @@ public final class Window implements AutoCloseable, InputSource {
                         mousePressed[button] = true;
                     } else if (action == GLFW.GLFW_RELEASE) {
                         mouseButtons[button] = false;
+                        mouseReleased[button] = true;
                     }
                 }
             });
@@ -134,8 +138,7 @@ public final class Window implements AutoCloseable, InputSource {
             GLFW.glfwSetScrollCallback(handle, scrollCallback);
 
             framebufferSizeCallback = GLFWFramebufferSizeCallback.create((window, newWidth, newHeight) -> {
-                this.width = newWidth;
-                this.height = newHeight;
+                refreshFramebufferSize();
             });
             GLFW.glfwSetFramebufferSizeCallback(handle, framebufferSizeCallback);
         } catch (RuntimeException e) {
@@ -186,6 +189,11 @@ public final class Window implements AutoCloseable, InputSource {
         return button >= 0 && button < mousePressed.length && mousePressed[button];
     }
 
+    /** ¿Se soltó el botón en este frame? Se limpia en {@link #endFrame()}. */
+    public boolean wasMouseReleased(int button) {
+        return button >= 0 && button < mouseReleased.length && mouseReleased[button];
+    }
+
     /** @return posición X del cursor en coordenadas de ventana */
     public double cursorX() {
         return cursorX;
@@ -194,6 +202,22 @@ public final class Window implements AutoCloseable, InputSource {
     /** @return posición Y del cursor en coordenadas de ventana */
     public double cursorY() {
         return cursorY;
+    }
+
+    @Override
+    public float mouseX() {
+        if (windowWidth <= 0 || width <= 0) {
+            return (float) cursorX;
+        }
+        return (float) (cursorX * width / windowWidth);
+    }
+
+    @Override
+    public float mouseY() {
+        if (windowHeight <= 0 || height <= 0) {
+            return (float) cursorY;
+        }
+        return (float) (cursorY * height / windowHeight);
     }
 
     public float mouseDeltaX() {
@@ -254,6 +278,11 @@ public final class Window implements AutoCloseable, InputSource {
         return wasMousePressed(button.glfwCode());
     }
 
+    @Override
+    public boolean wasMouseReleased(MouseButton button) {
+        return wasMouseReleased(button.glfwCode());
+    }
+
     public void setTitle(String title) {
         GLFW.glfwSetWindowTitle(handle, title);
     }
@@ -263,6 +292,7 @@ public final class Window implements AutoCloseable, InputSource {
         GLFW.glfwSwapBuffers(handle);
         java.util.Arrays.fill(pressed, false);
         java.util.Arrays.fill(mousePressed, false);
+        java.util.Arrays.fill(mouseReleased, false);
         mouseDeltaX = 0;
         mouseDeltaY = 0;
         scrollDelta = 0;
@@ -278,6 +308,13 @@ public final class Window implements AutoCloseable, InputSource {
             }
             if (h.get(0) > 0) {
                 height = h.get(0);
+            }
+            GLFW.glfwGetWindowSize(handle, w, h);
+            if (w.get(0) > 0) {
+                windowWidth = w.get(0);
+            }
+            if (h.get(0) > 0) {
+                windowHeight = h.get(0);
             }
         }
     }

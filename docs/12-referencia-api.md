@@ -497,6 +497,8 @@ boolean isKeyDown(Key key)
 boolean wasKeyPressed(Key key)
 boolean isMouseDown(MouseButton button)
 boolean wasMousePressed(MouseButton button)
+boolean wasMouseReleased(MouseButton button)
+float mouseX() / mouseY()               // coordenadas de framebuffer
 float mouseDeltaX() / mouseDeltaY() / scrollDelta()
 void setCursorCaptured(boolean captured)
 boolean isCursorCaptured()
@@ -513,6 +515,8 @@ boolean isKeyDown(Key key)
 boolean wasKeyPressed(Key key)
 boolean isMouseDown(MouseButton button)
 boolean wasMousePressed(MouseButton button)
+boolean wasMouseReleased(MouseButton button)
+float mouseX() / mouseY()
 float mouseDeltaX() / mouseDeltaY() / scrollDelta()
 void setCursorCaptured(boolean captured)
 boolean isCursorCaptured()
@@ -558,7 +562,9 @@ boolean isKeyDown(int key) / isKeyDown(Key key)
 boolean wasKeyPressed(int key) / wasKeyPressed(Key key)
 boolean isMouseDown(int button) / isMouseDown(MouseButton button)
 boolean wasMousePressed(int button) / wasMousePressed(MouseButton button)
-double cursorX() / cursorY()
+boolean wasMouseReleased(int button) / wasMouseReleased(MouseButton button)
+double cursorX() / cursorY()            // coordenadas de ventana
+float mouseX() / mouseY()               // coordenadas de framebuffer (HiDPI)
 float mouseDeltaX() / mouseDeltaY() / scrollDelta()
 void setCursorCaptured(boolean captured)
 boolean isCursorCaptured()
@@ -824,8 +830,21 @@ final class UiModule implements FreeStep
 UiModule()
 ```
 
-Publica el servicio `Ui` en `onStart` y llama a `Ui.clear()` al principio de
-cada frame libre. Es opt-in; sin él, `Renderer3D` no dibuja UI.
+Publica el servicio `Ui` en `onStart` y llama a `Ui.beginFrame(...)` al principio
+de cada frame libre. Si existe `Input`, construye el `UiInput`; si no, la UI
+queda solo visual. Es opt-in.
+
+### `UiLayoutModule`
+
+```java
+@EngineModule(id = "ui-layout", priority = 965, autoInstall = false)
+final class UiLayoutModule implements FreeStep
+
+UiLayoutModule()
+```
+
+Pide `Window` y recalcula el `UiLayout` cada frame con el tamaño de la ventana.
+Si no hay un `UiLayout` registrado, crea uno y lo publica. Es opt-in.
 
 ### `Ui`
 
@@ -833,22 +852,50 @@ cada frame libre. Es opt-in; sin él, `Renderer3D` no dibuja UI.
 public final class Ui
 
 Ui()
+void beginFrame(UiInput input)
 void clear()
+
 UiLayer layer()
 void layer(UiLayer layer)
+UiStyle style()
+void style(UiStyle style)
+
+void modal(boolean modal)
+boolean modal()
+boolean wantsMouse()
+boolean wantsKeyboard()
+
+Optional<UiId> focusedId()
+boolean isFocused(UiId id)
+boolean isHovered(UiId id)
+void focus(UiId id)
+void clearFocus()
 
 void text(String text, float x, float y, float scale, Vec4 color)
 void text(String text, Anchor anchor, float offsetX, float offsetY,
           float scale, Vec4 color)
+void textCentered(String text, UiRect rect, float scale, Vec4 color)
 
 void rect(float x, float y, float width, float height, Vec4 color)
+void rect(UiRect rect, Vec4 color)
 void rect(Anchor anchor, float offsetX, float offsetY,
           float width, float height, Vec4 color)
+void border(UiRect rect, Vec4 color, float thickness)
 
 void image(TextureData texture, float x, float y, float width, float height)
 void image(TextureData texture, float x, float y, float width, float height, Vec4 tint)
 void image(TextureData texture, Anchor anchor, float offsetX, float offsetY,
            float width, float height, Vec4 tint)
+
+UiInteraction interact(UiId id, UiRect rect)
+UiInteraction interact(UiId id, UiRect rect, boolean enabled)
+
+boolean button(UiId id, UiRect rect, String label)
+boolean button(UiId id, UiRect rect, String label, UiStyle style, boolean enabled)
+boolean toggle(UiId id, UiRect rect, String label, boolean value)
+float slider(UiId id, UiRect rect, float value, float min, float max)
+void progressBar(UiRect rect, float value, float min, float max)
+void panel(UiRect rect, UiStyle style)
 
 boolean isEmpty()
 int commandCount()
@@ -858,6 +905,150 @@ UI inmediata en píxeles, origen arriba a la izquierda. Las órdenes se guardan
 por capa y se dibujan en orden de capa y de inserción. El texto se convierte a
 mayúsculas y usa la fuente bitmap 5x7. `scale`, tamaños y colores se validan al
 construir la orden.
+
+`beginFrame` limpia órdenes, captura el `UiInput` y procesa Tab/Shift+Tab. Los
+widgets usan `UiId` para conservar hover, foco y arrastre. `modal(true)` captura
+ratón y teclado; `wantsMouse()`/`wantsKeyboard()` permiten al juego ignorar la
+entrada. Un clic se dispara al soltar el botón dentro del rectángulo.
+
+### `UiId`
+
+```java
+record UiId(String value)
+static UiId of(String value)
+```
+
+Identidad estable de un widget entre frames. No puede estar vacía.
+
+### `UiRect`
+
+```java
+record UiRect(float x, float y, float width, float height)
+
+float right() / bottom() / centerX() / centerY()
+boolean contains(float x, float y)
+UiRect inset(UiInsets padding) / inset(float amount)
+UiRect translate(float dx, float dy)
+UiRect withSize(float width, float height)
+```
+
+Rectángulo inmutable en píxeles. `contains` excluye el borde derecho e inferior.
+
+### `UiInsets`
+
+```java
+record UiInsets(float top, float right, float bottom, float left)
+static UiInsets NONE
+static UiInsets all(float amount)
+static UiInsets symmetric(float horizontal, float vertical)
+static UiInsets of(float top, float right, float bottom, float left)
+float horizontal() / vertical()
+```
+
+### `UiSize`
+
+```java
+sealed interface UiSize
+static UiSize fixed(float pixels)
+static UiSize percent(float fraction) // [0, 1]
+static UiSize fill()
+```
+
+Tamaño de un nodo de layout. `fill` reparte el espacio restante.
+
+### `UiAlign`
+
+```java
+enum UiAlign { START, CENTER, END, STRETCH }
+```
+
+Alineación en el eje transversal de una columna o fila.
+
+### `UiLayout`
+
+```java
+public final class UiLayout
+
+UiLayout()
+void clear()
+boolean isEmpty()
+UiRect viewport()
+void compute(float viewportWidth, float viewportHeight)
+UiRect rect(String id)
+Optional<UiRect> find(String id)
+
+Panel panel(String id, Anchor anchor, float width, float height)
+Panel panel(String id, Anchor anchor, float width, float height, UiInsets padding)
+Panel panel(String id, Anchor anchor, UiSize width, UiSize height,
+            UiInsets padding, float offsetX, float offsetY)
+```
+
+Árbol retenido de geometría. Los constructores anidados son:
+
+```java
+Panel.padding(UiInsets)
+Panel.rect()
+Panel.column(String id, float gap)
+Panel.row(String id, float gap)
+Panel.slot(String id)
+
+Column.gap(float) / align(UiAlign) / padding(UiInsets) / rect()
+Column.slot(String id, float height)
+Column.slot(String id, UiSize height)
+Column.slot(String id, UiSize height, UiSize width)
+Column.space(float height)
+Column.column(...) / row(...)
+
+Row.gap(float) / align(UiAlign) / padding(UiInsets) / rect()
+Row.slot(String id, float width)
+Row.slot(String id, UiSize width)
+Row.slot(String id, UiSize width, UiSize height)
+Row.space(float width)
+Row.row(...) / column(...)
+```
+
+`compute` calcula anclas, padding, gaps, tamaños fijos, porcentajes y `fill`.
+`rect(id)` falla si el id no existe o si todavía no se llamó a `compute`.
+
+### `UiInput`
+
+```java
+record UiInput(float mouseX, float mouseY,
+               boolean mouseDown, boolean mousePressed, boolean mouseReleased,
+               boolean leftPressed, boolean rightPressed,
+               boolean upPressed, boolean downPressed,
+               boolean tabPressed, boolean shiftDown,
+               boolean enterPressed, boolean spacePressed,
+               boolean cursorCaptured)
+static UiInput NONE
+```
+
+Instantánea de entrada que consume `Ui.beginFrame`. La construye `UiModule` a
+partir de `Input`.
+
+### `UiInteraction`
+
+```java
+record UiInteraction(UiId id, boolean hovered, boolean pressed,
+                     boolean held, boolean released, boolean clicked,
+                     boolean focused)
+boolean active()
+```
+
+Resultado de `Ui.interact`. `active()` es `pressed || held`.
+
+### `UiStyle`
+
+```java
+record UiStyle(Vec4 background, Vec4 backgroundHover, Vec4 backgroundPressed,
+               Vec4 border, Vec4 borderFocused,
+               Vec4 text, Vec4 textDisabled,
+               float borderWidth, float textScale)
+static UiStyle defaults()
+```
+
+Colores y medidas de botones, toggles, sliders y barras. Todos los colores están
+en `[0, 1]`.
 
 ### `UiLayer`
 

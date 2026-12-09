@@ -99,6 +99,21 @@ class DemoCameraModeTest {
         }
 
         @Override
+        public boolean wasMouseReleased(MouseButton button) {
+            return false;
+        }
+
+        @Override
+        public float mouseX() {
+            return 0;
+        }
+
+        @Override
+        public float mouseY() {
+            return 0;
+        }
+
+        @Override
         public float mouseDeltaX() {
             return 0;
         }

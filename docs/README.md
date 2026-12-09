@@ -25,6 +25,7 @@ con las demás.
 17. [Publicación](17-publicacion.md) — Maven local y composite build.
 18. [Sprites y billboards](18-sprites.md) — quads, animación y orden de dibujo.
 19. [UI de pantalla](19-ui.md) — HUD, capas, anclas, texto e imágenes.
+20. [UI interactiva y layout automático](20-ui-interactiva.md) — widgets, foco, ratón y árbol de layout.
 
 ## Estado de esta versión
 
@@ -44,6 +45,7 @@ con las demás.
 | Carga de mallas OBJ y texturas PNG/JPEG | Implementado |
 | Sprites, billboards y animación de texturas | Implementado |
 | UI inmediata: texto, rectángulos, imágenes, capas y anclas | Implementado |
+| Widgets, foco, ratón y layout automático por módulo | Implementado |
 | Colisión AABB/OBB, raycast y `moveAndSlide` | Implementado |
 | Publicación Maven y composite build | Implementado |
 | Matemática propia (`Vec3`, `Vec4`, `Mat4`, `Transform`) | Implementado |

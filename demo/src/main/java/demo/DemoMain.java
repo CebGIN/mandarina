@@ -30,6 +30,8 @@ import mandarina.render.Sprite;
 import mandarina.render.SpriteAnimation;
 import mandarina.render.SpriteAnimationSystem;
 import mandarina.render.TextureData;
+import mandarina.render.UiLayout;
+import mandarina.render.UiLayoutModule;
 import mandarina.render.UiModule;
 import mandarina.render.WindowModule;
 
@@ -85,6 +87,7 @@ public final class DemoMain {
         EngineConfig config = options.config();
         Engine engine = new Engine(config);
         engine.services().register(Camera.class, new Camera());
+        engine.services().register(UiLayout.class, new UiLayout());
         engine.install(new SpriteAnimationSystem());
 
         Assets assets = new Assets();
@@ -120,6 +123,8 @@ public final class DemoMain {
             engine.install(firstPerson);
             engine.install(new DemoCameraMode(orbit, firstPerson));
             engine.install(new DemoControls());
+            engine.install(new DemoLayout());
+            engine.install(new UiLayoutModule());
             engine.install(new UiModule());
             engine.install(new DemoHud(checker));
             engine.install(new Renderer3D());

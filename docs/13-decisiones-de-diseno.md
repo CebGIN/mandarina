@@ -344,16 +344,36 @@ estado duplicado y problemas de sincronización. Mantener el pase dentro del
 renderer conserva el orden de OpenGL y el intercambio de buffers; `UiModule`
 solo reserva la prioridad y publica el servicio.
 
-**Coste:** no hay widgets interactivos, foco ni layout automático; el consumidor
-calcula posiciones con anclas. La fuente es bitmap 5x7 y el texto se dibuja
-píxel a píxel, así que no sirve para párrafos largos.
+**Coste:** la fuente es bitmap 5x7 y el texto se dibuja píxel a píxel, así que no
+sirve para párrafos largos. El estado de interacción (foco, hover, arrastre) sí
+se conserva entre frames aunque las órdenes se reconstruyan.
+
+## 25. Layout como módulo del bucle
+
+**Decisión:** el layout es un árbol de geometría retenido (`UiLayout`) que
+`UiLayoutModule` recalcula en una fase libre (prioridad 965). El consumidor
+construye o actualiza el árbol antes de esa prioridad y luego dibuja e
+interactúa con `layout.rect(id)`. La UI no guarda widgets en el árbol.
+
+**Alternativas descartadas:** resolver el layout a mano con un `UiStack` en el
+consumidor, o un árbol de widgets retenido que también dibuje y gestione eventos.
+
+**Motivo:** el motor ya está organizado en módulos y prioridades; un paso de
+layout encaja sin tocar el bucle. Separar geometría de dibujo mantiene la UI
+inmediata, evita estado de widgets duplicado y permite calcular el layout sin
+OpenGL ni ventana en los tests.
+
+**Coste:** el consumidor debe colocar la actualización del árbol antes de 965, o
+aceptar un frame de latencia. El subconjunto de layout es deliberadamente
+pequeño: panel, columna, fila, `fixed`, `percent`, `fill`, padding, gap y
+alineación; no hay grid, wrap ni widgets interactivos retenidos.
 
 ## Pendientes razonables
 
 - Índice de consultas si el perfil lo pide.
 - Carga de glTF, materiales `.mtl` y más luces.
 - Instancing, atlas de sprites y batching por textura.
-- Widgets de UI interactivos, foco y layout automático.
+- Campos de texto, recorte con scroll y navegación con gamepad.
 - Atlas de fuente y texto multilínea.
 - Liberación de assets por escena.
 - macOS y empaquetado de la distribución por plataforma.

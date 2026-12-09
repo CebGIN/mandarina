@@ -87,6 +87,24 @@ class InputTest {
     }
 
     @Test
+    void mousePositionAndReleaseAreForwarded() {
+        source.mousePosition(120, 45);
+
+        assertEquals(120, input.mouseX());
+        assertEquals(45, input.mouseY());
+
+        source.mouseDown(MouseButton.LEFT).endFrame();
+        source.mouseUp(MouseButton.LEFT);
+
+        assertTrue(input.wasMouseReleased(MouseButton.LEFT));
+        assertFalse(input.isMouseDown(MouseButton.LEFT));
+
+        source.endFrame();
+
+        assertFalse(input.wasMouseReleased(MouseButton.LEFT));
+    }
+
+    @Test
     void cursorCaptureIsForwarded() {
         assertFalse(input.isCursorCaptured());
 

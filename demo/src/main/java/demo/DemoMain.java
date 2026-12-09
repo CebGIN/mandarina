@@ -10,6 +10,7 @@ import mandarina.core.EngineConfig;
 import mandarina.core.EngineLog;
 import mandarina.core.ModuleInfo;
 import mandarina.ecs.Entity;
+import mandarina.ecs.InterpolationSystem;
 import mandarina.ecs.World;
 import mandarina.input.InputMap;
 import mandarina.input.InputModule;
@@ -19,6 +20,7 @@ import mandarina.math.Vec3;
 import mandarina.render.AssetException;
 import mandarina.render.Assets;
 import mandarina.render.Camera;
+import mandarina.render.FirstPersonCameraController;
 import mandarina.render.MeshRenderer;
 import mandarina.render.Model;
 import mandarina.render.OrbitCameraController;
@@ -85,12 +87,25 @@ public final class DemoMain {
                     .bind("scale.down", Key.MINUS, Key.KP_SUBTRACT)
                     .bind("scale.reset", Key.DIGIT_0)
                     .bind("toggle.spin", Key.R)
+                    .bind("camera.toggle", Key.C)
+                    .bind("forward", Key.W, Key.UP)
+                    .bind("back", Key.S, Key.DOWN)
+                    .bind("left", Key.A, Key.LEFT)
+                    .bind("right", Key.D, Key.RIGHT)
                     .bind("quit", Key.ESCAPE, Key.Q)
                     .build();
 
+            OrbitCameraController orbit = new OrbitCameraController().setDistance(16);
+            FirstPersonCameraController firstPerson = new FirstPersonCameraController()
+                    .setMoveSpeed(4)
+                    .setEnabled(false);
+
+            engine.install(new InterpolationSystem());
             engine.install(new WindowModule(config.windowWidth(), config.windowHeight(), config.vsync()));
             engine.install(new InputModule(inputMap));
-            engine.install(new OrbitCameraController().setDistance(16));
+            engine.install(orbit);
+            engine.install(firstPerson);
+            engine.install(new DemoCameraMode(orbit, firstPerson));
             engine.install(new DemoControls());
             engine.install(new Renderer3D());
         } else {

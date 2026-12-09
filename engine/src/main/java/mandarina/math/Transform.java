@@ -1,5 +1,7 @@
 package mandarina.math;
 
+import java.util.Objects;
+
 /**
  * Transformación afín de una entidad, en ángulos de Euler (radianes).
  *
@@ -52,5 +54,38 @@ public final class Transform {
                 .multiply(Mat4.rotationX(rotation.x()))
                 .multiply(Mat4.rotationZ(rotation.z()))
                 .multiply(Mat4.scale(scale));
+    }
+
+    /** Copia independiente de esta transformación.
+     *
+     * @return una transformación nueva con los mismos valores
+     */
+    public Transform copy() {
+        return new Transform(position, rotation, scale);
+    }
+
+    /**
+     * Interpola linealmente dos transformaciones. La rotación se interpola
+     * componente a componente en Euler; para giros que cruzan {@code ±PI} puede
+     * girar por el camino largo. Es suficiente para interpolación de render a
+     * paso fijo y evita introducir cuaterniones en esta versión.
+     *
+     * @param from transformación de origen
+     * @param to   transformación de destino
+     * @param t    factor en {@code [0, 1]}; fuera de rango se recorta
+     * @return una transformación nueva interpolada
+     */
+    public static Transform lerp(Transform from, Transform to, float t) {
+        Objects.requireNonNull(from, "from");
+        Objects.requireNonNull(to, "to");
+        if (!Float.isFinite(t)) {
+            throw new IllegalArgumentException("t debe ser finito: " + t);
+        }
+        float amount = Math.max(0f, Math.min(1f, t));
+        return new Transform(
+                from.position.lerp(to.position, amount),
+                from.rotation.lerp(to.rotation, amount),
+                from.scale.lerp(to.scale, amount)
+        );
     }
 }

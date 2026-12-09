@@ -36,7 +36,8 @@ gradlew.bat :demo:run
 
 Controles de la demo: `Espacio` pausa, `.` avanza un paso, `+`/`-` cambia la
 escala de tiempo, `0` la reinicia, `R` añade o quita un sistema en caliente,
-`Esc` o `Q` cierran.
+`C` alterna cámara orbital / primera persona, `Esc` o `Q` cierran. En primera
+persona, el ratón mira y `WASD` o las flechas desplazan la cámara.
 
 ## Estructura
 
@@ -78,8 +79,10 @@ colores. La carga de assets está en
   juego ni reglas de un género concreto.
 - **Entrada por acciones.** El juego pregunta por `"forward"` o `"jump"`, no por
   códigos de GLFW; la ventana traduce teclas y el ratón una sola vez.
-- **Cámara desacoplada.** `Camera` solo construye vista y proyección; el
-  controlador orbital es una pieza sustituible.
+- **Cámara desacoplada.** `Camera` solo construye vista y proyección; los
+  controladores orbital y en primera persona son piezas sustituibles.
+- **Interpolación opt-in.** `InterpolationSystem` guarda el estado anterior y el
+  renderer dibuja con `alpha`; si no se instala, todo sigue funcionando.
 - **Consumible desde otro repo.** `maven-publish` y composite build para que el
   juego viva fuera del motor.
 
@@ -93,8 +96,9 @@ que hace distinto a Mandarina.
 ## Estado
 
 Primera versión funcional: bucle, ECS, procesador, matemática, render 3D mínimo,
-carga de mallas OBJ y texturas PNG/JPEG, entrada por acciones, cámara genérica,
-colisión AABB/OBB con raycast y movimiento, publicación Maven, demo y tests. La
-recarga de clases en caliente no está implementada; el alta y baja de piezas sí.
-El render no carga materiales `.mtl` ni glTF: dibuja mallas OBJ texturizadas con
-un shader con iluminación direccional.
+carga de mallas OBJ y texturas PNG/JPEG, entrada por acciones, cámaras orbital y
+en primera persona, interpolación opt-in, colisión AABB/OBB con raycast y
+movimiento, publicación Maven, demo y tests. La recarga de clases en caliente no
+está implementada; el alta y baja de piezas sí. El render no carga materiales
+`.mtl` ni glTF: dibuja mallas OBJ texturizadas con un shader con iluminación
+direccional.

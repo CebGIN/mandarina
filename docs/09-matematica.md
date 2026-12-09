@@ -115,6 +115,8 @@ public final class Transform {
     public Vec3 rotation; // Euler en radianes
     public Vec3 scale;
     public Mat4 toMatrix();
+    public Transform copy();
+    public static Transform lerp(Transform from, Transform to, float t);
 }
 ```
 
@@ -127,6 +129,11 @@ T * Ry * Rx * Rz * S
 Es decir: escala, rotación Z, rotación X, rotación Y y traslación. Es suficiente
 para la demo y fácil de razonar. Si en el futuro hacen falta rotaciones
 compuestas serias, el siguiente paso es un cuaternión, no más ángulos de Euler.
+
+`Transform.lerp` interpola posición, rotación y escala. La rotación se interpola
+en Euler componente a componente; para giros que cruzan `±PI` puede tomar el
+camino largo. Es la base de `WorldMatrices.interpolatedMatrix` y de la
+interpolación de render opt-in.
 
 ## 5. Convenciones
 
@@ -146,6 +153,7 @@ compuestas serias, el siguiente paso es un cuaternión, no más ángulos de Eule
 - `lookAt` coloca el objetivo en `-Z`;
 - orden de multiplicación;
 - composición de `Transform`;
+- copia e interpolación de `Transform`;
 - operaciones de `Vec3`.
 
 Los tests usan una tolerancia de `1e-5` para `float`. No compares matrices con

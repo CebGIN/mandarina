@@ -76,4 +76,33 @@ class OrbitCameraControllerTest {
             engine.stop();
         }
     }
+
+    @Test
+    void disabledControllerDoesNotMoveTheCamera() {
+        FakeInputSource source = new FakeInputSource();
+        Input input = new Input(source, InputMap.empty());
+        Camera camera = new Camera();
+
+        Engine engine = new Engine(EngineConfig.defaults());
+        engine.services().register(Camera.class, camera);
+        engine.services().register(Input.class, input);
+        OrbitCameraController controller = new OrbitCameraController()
+                .setDistance(10)
+                .setEnabled(false);
+        engine.install(controller);
+
+        engine.start();
+        try {
+            Vec3 positionBefore = camera.position();
+            Vec3 targetBefore = camera.target();
+
+            source.mouseDown(MouseButton.LEFT).mouseDelta(200, 100);
+            engine.tick(0.016);
+
+            assertEquals(positionBefore, camera.position());
+            assertEquals(targetBefore, camera.target());
+        } finally {
+            engine.stop();
+        }
+    }
 }

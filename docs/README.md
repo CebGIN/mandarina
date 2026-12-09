@@ -37,12 +37,14 @@ con las demás.
 | Render 3D mínimo (cubos, cámara, overlay) | Implementado |
 | Entrada por acciones, ratón y captura de cursor | Implementado |
 | Cámara genérica y controlador orbital | Implementado |
+| Cámara en primera persona con mirada y desplazamiento | Implementado |
+| Interpolación de render opt-in (`InterpolationSystem`) | Implementado |
 | Carga de mallas OBJ y texturas PNG/JPEG | Implementado |
 | Colisión AABB/OBB, raycast y `moveAndSlide` | Implementado |
 | Publicación Maven y composite build | Implementado |
 | Matemática propia (`Vec3`, `Vec4`, `Mat4`, `Transform`) | Implementado |
 | Linux y Windows | Soportado; nativos declarados para ambos |
-| Interpolación de render | Alpha expuesto, no aplicado por el motor |
+| Interpolación de render | Implementada como sistema opt-in |
 
 ## Convenciones del manual
 

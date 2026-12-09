@@ -43,7 +43,8 @@ frame++
 
 `alpha` queda en `[0, 1)` y es la fracción del siguiente paso ya acumulada. El
 motor la expone en `StepContext` y `FrameContext` para que un renderer pueda
-interpolar si lo necesita; **el motor no interpola por su cuenta**.
+interpolar. La interpolación es opt-in: se instala `InterpolationSystem`, que
+guarda `PreviousTransform`; **el motor no interpola por su cuenta**.
 
 ### Ejemplo numérico
 

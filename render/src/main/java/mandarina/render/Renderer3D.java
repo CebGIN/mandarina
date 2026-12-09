@@ -133,7 +133,7 @@ public final class Renderer3D implements FreeStep {
         shader.set("uTexture", 0);
 
         for (Entity entity : world.query(MeshRenderer.class)) {
-            Mat4 model = WorldMatrices.matrixOf(world, entity);
+            Mat4 model = WorldMatrices.interpolatedMatrix(world, entity, (float) frame.alpha());
             if (model == null) {
                 continue;
             }

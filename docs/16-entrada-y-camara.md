@@ -113,6 +113,7 @@ Prioridades:
 | `WindowModule` | 0 | Crea la ventana y hace `pollEvents` |
 | `InputModule` | 800 | Publica `Input` antes de cámara y controles |
 | `OrbitCameraController` | 900 | Actualiza la cámara antes del render |
+| `FirstPersonCameraController` | 901 | Mira en primera persona y, opcionalmente, se desplaza |
 | `DemoControls` | 950 | Lee acciones antes del render |
 | `Renderer3D` | 1000 | Dibuja y limpia la entrada del frame |
 
@@ -177,10 +178,12 @@ Vec3 direccion = adelante.scale(input.axis("back", "forward"))
 La colisión puede consumir esa dirección en `CollisionWorld.move(...)`; ver
 [Colisión](15-colision.md).
 
-## 8. `OrbitCameraController`
+## 8. Controladores de cámara
 
-Es el controlador de la demo: mantiene objetivo, distancia, yaw y pitch, y
-escribe el resultado en la cámara.
+### Orbital
+
+`OrbitCameraController` es el controlador de la demo: mantiene objetivo,
+distancia, yaw y pitch, y escribe el resultado en la cámara.
 
 ```java
 OrbitCameraController orbit = new OrbitCameraController()
@@ -195,10 +198,48 @@ OrbitCameraController orbit = new OrbitCameraController()
 - El pitch está limitado a ±83° para no cruzar el polo.
 - `orbit(...)` y `zoom(...)` son públicos por si otro control los llama.
 
-Como es un módulo más, se puede quitar y sustituir en caliente por un control en
-primera persona sin tocar el renderer.
+### Primera persona
 
-## 9. Límites actuales
+`FirstPersonCameraController` mantiene posición, yaw y pitch. Mira con el ratón
+y, si se configura velocidad, se desplaza con acciones:
+
+```java
+FirstPersonCameraController fps = new FirstPersonCameraController()
+        .setMoveSpeed(4)
+        .setEnabled(false);
+engine.install(fps);
+```
+
+- `syncFromCamera()` copia la pose actual para entrar sin saltos.
+- Con `moveSpeed = 0` solo mira; el juego mueve al jugador con colisión.
+- Con velocidad, necesita `forward`, `back`, `left` y `right`.
+- Las flechas y `WASD` se pueden mapear a las mismas acciones.
+- El pitch está limitado a ±89°.
+
+Los dos controladores pueden convivir instalados. Solo uno debe estar
+habilitado; `setEnabled(false)` desactiva sus escrituras sin quitarlo del motor.
+La demo instala ambos y alterna con `C`.
+
+Como son módulos, se pueden quitar y sustituir en caliente sin tocar el
+renderer.
+
+## 9. Interpolación de render
+
+`InterpolationSystem` guarda el estado anterior de cada `Transform` antes de que
+los sistemas de juego lo modifiquen. `Renderer3D` interpola con `alpha` para que
+el movimiento a paso fijo se vea suave.
+
+```java
+engine.install(new InterpolationSystem());
+```
+
+- Es opt-in y va en prioridad `-1000`, antes de los sistemas de juego.
+- Solo interpola `Transform`; `MatrixTransform` no se interpola.
+- Sin el sistema, el renderer dibuja el estado actual.
+- La rotación se interpola en Euler; giros que cruzan `±PI` pueden tomar el
+  camino largo.
+
+## 10. Límites actuales
 
 - No hay gamepads ni acciones analógicas.
 - No hay repetición de tecla configurable.
@@ -207,6 +248,8 @@ primera persona sin tocar el renderer.
   puede ejecutarse varias veces en el mismo frame, protege la acción con estado
   del juego (por ejemplo, «solo salto si estoy en el suelo») en vez de confiar en
   que la pulsación se consume una sola vez.
+- El movimiento de `FirstPersonCameraController` es libre y no resuelve
+  colisión; para un jugador usa `CollisionWorld` desde la lógica del juego.
 - La captura del cursor es de la ventana; si el consumidor abre menús propios,
   debe alternarla explícitamente.
 - `Key` no incluye todas las teclas de GLFW; `Window.isKeyDown(int)` sigue

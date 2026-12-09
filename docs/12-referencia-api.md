@@ -250,10 +250,37 @@ Componente espacial canónico. Si una entidad tiene `MatrixTransform` y
 
 ```java
 static Mat4 matrixOf(World world, Entity entity)
+static Mat4 interpolatedMatrix(World world, Entity entity, float alpha)
 ```
 
 Resuelve `MatrixTransform` con fallback a `Transform.toMatrix()`. Devuelve
-`null` si la entidad no tiene componente espacial.
+`null` si la entidad no tiene componente espacial. `interpolatedMatrix` usa
+`PreviousTransform` si existe; si no, devuelve la matriz actual.
+`MatrixTransform` mantiene la precedencia y no se interpola.
+
+### `PreviousTransform`
+
+```java
+final class PreviousTransform {
+    PreviousTransform()
+    PreviousTransform(Transform source)
+    PreviousTransform set(Transform source)
+    Transform transform()
+}
+```
+
+Instantánea del estado anterior de un `Transform`. La crea
+`InterpolationSystem`; también se puede añadir a mano.
+
+### `InterpolationSystem`
+
+```java
+@EngineModule(id = "interpolation", priority = -1000, autoInstall = false)
+final class InterpolationSystem implements EntitySystem
+```
+
+Guarda `PreviousTransform` al principio de cada paso fijo. Debe ejecutarse
+antes que los sistemas de juego; el renderer interpola con `alpha`.
 
 ## Matemática (`mandarina.math`)
 
@@ -308,8 +335,13 @@ final class Transform {
     Transform(Vec3 position)
     Transform(Vec3 position, Vec3 rotation, Vec3 scale)
     Mat4 toMatrix() // T * Ry * Rx * Rz * S
+    Transform copy()
+    static Transform lerp(Transform from, Transform to, float t)
 }
 ```
+
+`lerp` recorta `t` a `[0, 1]`. La rotación se interpola en Euler componente a
+componente.
 
 ## Colisión (`mandarina.collision`)
 
@@ -575,14 +607,41 @@ setTarget(Vec3)
 setDistance(float)
 setAngles(float yaw, float pitch)
 setDistanceLimits(float min, float max)
+setEnabled(boolean)
 void orbit(float deltaYaw, float deltaPitch)
 void zoom(float amount)
 Vec3 position() / Vec3 target()
 float distance() / yaw() / pitch()
+boolean isEnabled()
 ```
 
 Mantiene el estado de órbita y escribe en `Camera`. Pide `Camera` e `Input` en
-`onStart`.
+`onStart`. Con `setEnabled(false)` queda instalado pero no toca la cámara.
+
+### `FirstPersonCameraController`
+
+```java
+@EngineModule(id = "camera-fps", priority = 901, autoInstall = false)
+final class FirstPersonCameraController implements FreeStep
+
+FirstPersonCameraController()
+FirstPersonCameraController(float sensitivity)
+
+setSensitivity(float)
+setMoveSpeed(float)
+setEnabled(boolean)
+setPosition(Vec3)
+setAngles(float yaw, float pitch)
+void syncFromCamera()
+void move(Vec3 delta)
+Vec3 position() / forward() / right()
+float yaw() / pitch() / sensitivity() / moveSpeed()
+boolean isEnabled()
+```
+
+Mira con el ratón. Con `moveSpeed > 0` se desplaza con las acciones `forward`,
+`back`, `left` y `right`; con velocidad cero solo orienta la cámara. El pitch
+está limitado a ±89°. No resuelve colisión.
 
 ### `Renderer3D`
 
@@ -592,8 +651,10 @@ final class Renderer3D implements FreeStep
 ```
 
 Dibuja entidades con componente espacial (`MatrixTransform` o `Transform`) y
-`MeshRenderer`. Precarga los modelos que ya están en el mundo y mantiene una
-caché de mallas y texturas GPU. No crea la ventana.
+`MeshRenderer`. Usa `WorldMatrices.interpolatedMatrix(world, entity, alpha)`:
+si hay `PreviousTransform`, interpola; si no, dibuja el estado actual. Precarga
+los modelos que ya están en el mundo y mantiene una caché de mallas y texturas
+GPU. No crea la ventana.
 
 ### `MeshData`
 

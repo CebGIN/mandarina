@@ -11,11 +11,16 @@ igual.
 | `WindowModule` | 0 | libre | Crear la ventana, publicar `Window`, hacer `glfwPollEvents` |
 | `InputModule` | 800 | libre | Publicar `Input` a partir de la ventana y el `InputMap` |
 | `OrbitCameraController` | 900 | libre | Orbitar y hacer zoom con el ratón |
+| `FirstPersonCameraController` | 901 | libre | Mirar en primera persona y, opcionalmente, desplazarse |
 | `DemoControls` | 950 | libre | Teclado de la demo (vive en `demo`, no en `render`) |
 | `Renderer3D` | 1000 | libre | Dibujar modelos, overlay y swap de buffers |
 
 Todas están solas en su tier, así que el motor las ejecuta en el hilo del bucle.
 El renderer es el último: la simulación, la entrada y la cámara ya terminaron.
+
+Los dos controladores de cámara pueden estar instalados a la vez, pero solo uno
+debe estar habilitado. `setEnabled(false)` los deja montados sin que escriban en
+la `Camera`.
 
 ## 2. Instalación
 
@@ -60,7 +65,7 @@ El renderer consulta el mundo:
 
 ```java
 for (Entity entity : world.query(MeshRenderer.class)) {
-    Mat4 model = WorldMatrices.matrixOf(world, entity); // MatrixTransform o Transform
+    Mat4 model = WorldMatrices.interpolatedMatrix(world, entity, (float) frame.alpha());
     MeshRenderer renderer = world.require(entity, MeshRenderer.class);
     // mesh = renderer.model().mesh(); texture = renderer.model().texture();
     // tint = renderer.tint();
@@ -123,6 +128,44 @@ OrbitCameraController orbit = new OrbitCameraController()
 
 El controlador lee el ratón solo cuando el botón configurado está pulsado; así
 se puede mover el cursor sin girar la cámara. Por defecto es el izquierdo.
+
+`FirstPersonCameraController` completa la pareja: mira con el ratón y, si se le
+da velocidad, se desplaza como cámara de espectador.
+
+```java
+FirstPersonCameraController fps = new FirstPersonCameraController()
+        .setMoveSpeed(4)
+        .setEnabled(false);
+engine.install(fps);
+
+// Al entrar en primera persona:
+fps.syncFromCamera();
+fps.setEnabled(true);
+input.setCursorCaptured(true);
+```
+
+- `syncFromCamera()` copia posición y orientación para no dar un salto al
+  cambiar de controlador.
+- Con `moveSpeed = 0` solo mira; el consumidor mueve al jugador con
+  `CollisionWorld`.
+- El desplazamiento necesita las acciones `forward`, `back`, `left` y `right`.
+- `setEnabled(false)` deja el módulo instalado pero sin tocar la cámara.
+
+## 4.1 Interpolación de render
+
+El motor simula a paso fijo y dibuja a la frecuencia del frame. Para evitar
+saltos visuales, `InterpolationSystem` guarda `PreviousTransform` al principio
+de cada paso fijo y `Renderer3D` dibuja entre ese estado y el actual usando
+`FrameContext.alpha`.
+
+```java
+engine.install(new InterpolationSystem()); // prioridad -1000, opt-in
+```
+
+Es opt-in: si no se instala, el renderer usa la transformación actual. Solo
+interpola entidades con `Transform`; `MatrixTransform` mantiene su precedencia y
+se dibuja sin interpolar. Los sistemas de juego deben tener prioridad mayor que
+`InterpolationSystem`.
 
 ## 5. Entrada
 

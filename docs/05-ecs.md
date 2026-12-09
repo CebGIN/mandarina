@@ -166,6 +166,19 @@ si no, cae a `Transform.toMatrix()`. El renderer y `CollisionWorld` usan esa
 misma resolución. No mezcles ambos componentes en una entidad nueva; si lo
 haces, gana `MatrixTransform`.
 
+### Interpolación de render
+
+`InterpolationSystem` es un sistema opt-in que copia cada `Transform` a un
+componente `PreviousTransform` al principio del paso fijo. El renderer puede
+entonces dibujar entre el estado anterior y el actual con `alpha`:
+
+```java
+engine.install(new InterpolationSystem()); // prioridad -1000
+```
+
+Solo interpola `Transform`; `MatrixTransform` se dibuja con su matriz actual.
+Los sistemas que muevan entidades deben tener prioridad mayor que `-1000`.
+
 ## 8. Límites conocidos
 
 - No hay arquetipos ni consultas incrementales.

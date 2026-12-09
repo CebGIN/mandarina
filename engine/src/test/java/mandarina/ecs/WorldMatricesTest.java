@@ -46,4 +46,36 @@ class WorldMatricesTest {
 
         assertEquals(transform.toMatrix(), matrix.matrix());
     }
+
+    @Test
+    void interpolatedMatrixFallsBackToCurrentWithoutPrevious() {
+        World world = new World();
+        Entity entity = world.create();
+        Transform transform = new Transform(new Vec3(7, 8, 9));
+        world.add(entity, transform);
+
+        assertEquals(transform.toMatrix(), WorldMatrices.interpolatedMatrix(world, entity, 0.5f));
+    }
+
+    @Test
+    void interpolatedMatrixUsesTheSnapshot() {
+        World world = new World();
+        Entity entity = world.create();
+        world.add(entity, new Transform(new Vec3(0, 0, 0)));
+        world.add(entity, new PreviousTransform(new Transform(new Vec3(0, 0, 0))));
+        world.add(entity, new Transform(new Vec3(10, 0, 0)));
+
+        assertEquals(new Transform(new Vec3(5, 0, 0)).toMatrix(),
+                WorldMatrices.interpolatedMatrix(world, entity, 0.5f));
+    }
+
+    @Test
+    void interpolatedMatrixRejectsNonFiniteAlpha() {
+        World world = new World();
+        Entity entity = world.create();
+        world.add(entity, new Transform(new Vec3(1, 0, 0)));
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> WorldMatrices.interpolatedMatrix(world, entity, Float.NaN));
+    }
 }

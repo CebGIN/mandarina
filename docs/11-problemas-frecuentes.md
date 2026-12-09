@@ -302,9 +302,33 @@ Si el salto ocurre después, revisa que no estés alternando
 
 ### `No se puede instalar camera: id duplicado`
 
-`OrbitCameraController` usa el id `camera`. No instales dos controladores de
-cámara ni otro módulo con el mismo id. La demo usa `orbit` para su sistema de
-cubos y `camera` para el controlador.
+`OrbitCameraController` usa el id `camera` y `FirstPersonCameraController` usa
+`camera-fps`. No instales dos veces el mismo controlador. La demo usa `orbit`
+para su sistema de cubos y `camera-mode` para alternar las cámaras.
+
+### La cámara en primera persona no se mueve
+
+- `FirstPersonCameraController` necesita `moveSpeed > 0`.
+- El `InputMap` debe tener `forward`, `back`, `left` y `right`; si falta una, el
+  arranque falla con un mensaje que la nombra.
+- Si la simulación está en pausa, el controlador mira pero no se desplaza.
+- El movimiento del controlador no resuelve colisión; para un jugador usa
+  `CollisionWorld`.
+
+### El ratón no gira en primera persona
+
+- El cursor debe estar capturado si esperas el comportamiento de FPS:
+  `input.setCursorCaptured(true)`.
+- Comprueba que el controlador esté habilitado y que no haya otro controlador
+  escribiendo en la cámara después.
+
+### La interpolación no se nota
+
+- `InterpolationSystem` es opt-in: hay que instalarlo.
+- Solo interpola entidades con `Transform`; `MatrixTransform` no se interpola.
+- Los sistemas que mueven entidades deben tener prioridad mayor que `-1000`.
+- Si no hay pasos fijos entre frames, `alpha` no avanza y no hay nada que
+  interpolar.
 
 ## Diagnóstico rápido
 

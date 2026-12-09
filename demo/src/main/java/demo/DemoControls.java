@@ -36,7 +36,7 @@ public final class DemoControls implements FreeStep {
     public void onStart(EngineServices services) {
         input = services.require(Input.class, "controls");
         control = services.require(EngineControl.class, "controls");
-        EngineLog.info("demo", "controles: espacio=pausa, .=paso, +/-=escala, R=giro en caliente, Esc=salir");
+        EngineLog.info("demo", "controles: espacio=pausa, .=paso, +/-=escala, R=giro en caliente, C=cámara, Esc=salir");
     }
 
     @Override

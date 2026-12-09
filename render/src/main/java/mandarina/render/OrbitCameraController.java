@@ -42,6 +42,7 @@ public final class OrbitCameraController implements FreeStep {
     private float distance = DEFAULT_DISTANCE;
     private float minDistance = DEFAULT_MIN_DISTANCE;
     private float maxDistance = DEFAULT_MAX_DISTANCE;
+    private boolean enabled = true;
 
     private Camera camera;
     private Input input;
@@ -67,11 +68,16 @@ public final class OrbitCameraController implements FreeStep {
     public void onStart(EngineServices services) {
         camera = services.require(Camera.class, "camera");
         input = services.require(Input.class, "camera");
-        apply();
+        if (enabled) {
+            apply();
+        }
     }
 
     @Override
     public void onFrame(FrameContext frame) {
+        if (!enabled) {
+            return;
+        }
         if (input.isMouseDown(orbitButton)) {
             orbit(
                     -input.mouseDeltaX() * sensitivity,
@@ -83,6 +89,25 @@ public final class OrbitCameraController implements FreeStep {
             zoom(scroll);
         }
         apply();
+    }
+
+    /** @return {@code true} si el controlador actualiza la cámara */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /**
+     * Habilita o deshabilita el controlador sin quitarlo del motor.
+     *
+     * @param enabled {@code true} para que vuelva a escribir en la cámara
+     * @return este controlador, para encadenar
+     */
+    public OrbitCameraController setEnabled(boolean enabled) {
+        this.enabled = enabled;
+        if (enabled) {
+            applyIfStarted();
+        }
+        return this;
     }
 
     /**
@@ -184,7 +209,7 @@ public final class OrbitCameraController implements FreeStep {
     }
 
     private void applyIfStarted() {
-        if (camera != null) {
+        if (camera != null && enabled) {
             apply();
         }
     }

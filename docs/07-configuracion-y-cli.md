@@ -103,8 +103,9 @@ Los ids desactivados cuentan como conocidos: `--disable audio` es válido si
 ## 5. `--headless`
 
 Es una opción de la demo, no del núcleo. `DemoMain` la lee y decide no instalar
-`WindowModule`, `InputModule`, `OrbitCameraController`, `DemoControls` ni
-`Renderer3D`. El resto del motor funciona igual:
+`InterpolationSystem`, `WindowModule`, `InputModule`, `OrbitCameraController`,
+`FirstPersonCameraController`, `DemoCameraMode`, `DemoControls` ni `Renderer3D`.
+El resto del motor funciona igual:
 
 ```bash
 ./gradlew :demo:run --args='--headless --frames 120 --hz 60'

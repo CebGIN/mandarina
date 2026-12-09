@@ -294,9 +294,27 @@ consumidor cada vez que cambia una ruta interna.
 **Coste:** hay que versionar los artefactos y recordar que el consumidor necesita
 `annotationProcessor 'mandarina:processor:0.1.0'` para generar su registro.
 
+## 22. Interpolación opt-in y dos cámaras intercambiables
+
+**Decisión:** la interpolación de render se activa instalando
+`InterpolationSystem`; sin él, el renderer dibuja el estado actual. La cámara en
+primera persona es un controlador separado de la orbital, y ambos se pueden
+habilitar o deshabilitar sin quitarlos del motor.
+
+**Alternativas descartadas:** interpolar siempre y para todo el mundo, o meter
+yaw/pitch en `Camera` y convertirla otra vez en una cámara orbital con más
+campos.
+
+**Motivo:** la interpolación añade estado y una prioridad reservada; no todos los
+juegos la necesitan. Tener dos controladores permite alternar órbita y primera
+persona sin duplicar la lógica de `Camera` ni el renderer.
+
+**Coste:** conviene que solo un controlador esté habilitado a la vez. La
+interpolación solo funciona con `Transform` y con sistemas que corran después de
+la prioridad `-1000`; las matrices arbitrarias quedan fuera.
+
 ## Pendientes razonables
 
-- Interpolación de render usando `alpha` (el dato ya está expuesto).
 - Índice de consultas si el perfil lo pide.
 - Carga de glTF, materiales `.mtl` y más luces.
 - Instancing y liberación de assets por escena.

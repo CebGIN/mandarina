@@ -37,6 +37,37 @@ public final class Mat4 {
         return matrix;
     }
 
+    /**
+     * Construye una matriz a partir de sus ejes y una traslación. Los ejes no
+     * tienen que ser unitarios: su longitud se convierte en escala.
+     *
+     * @param xAxis       vector de la columna X
+     * @param yAxis       vector de la columna Y
+     * @param zAxis       vector de la columna Z
+     * @param translation columna de traslación
+     * @return la matriz de base
+     */
+    public static Mat4 basis(Vec3 xAxis, Vec3 yAxis, Vec3 zAxis, Vec3 translation) {
+        if (xAxis == null || yAxis == null || zAxis == null || translation == null) {
+            throw new IllegalArgumentException("Los ejes y la traslación no pueden ser nulos");
+        }
+        float[] m = new float[16];
+        m[0] = xAxis.x();
+        m[1] = xAxis.y();
+        m[2] = xAxis.z();
+        m[4] = yAxis.x();
+        m[5] = yAxis.y();
+        m[6] = yAxis.z();
+        m[8] = zAxis.x();
+        m[9] = zAxis.y();
+        m[10] = zAxis.z();
+        m[12] = translation.x();
+        m[13] = translation.y();
+        m[14] = translation.z();
+        m[15] = 1;
+        return new Mat4(m);
+    }
+
     /** @param scale escala por eje
      *  @return una matriz de escala */
     public static Mat4 scale(Vec3 scale) {

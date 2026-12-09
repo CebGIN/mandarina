@@ -89,6 +89,7 @@ public final class Renderer3D implements FreeStep {
     private ShaderProgram shader;
     private Texture whiteTexture;
     private TextOverlay overlay;
+    private SpritePass spritePass;
     private double titleTimer;
 
     @Override
@@ -101,6 +102,7 @@ public final class Renderer3D implements FreeStep {
         shader = new ShaderProgram(VERTEX_SHADER, FRAGMENT_SHADER);
         whiteTexture = new Texture(TextureData.solid(1, 1, Vec3.ONE));
         overlay = new TextOverlay();
+        spritePass = new SpritePass(this::textureFor);
 
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
@@ -108,6 +110,7 @@ public final class Renderer3D implements FreeStep {
         GL11.glClearColor(0.045f, 0.055f, 0.085f, 1.0f);
 
         preloadModels();
+        preloadSprites();
     }
 
     @Override
@@ -147,6 +150,8 @@ public final class Renderer3D implements FreeStep {
             mesh.draw();
         }
 
+        spritePass.draw(world, camera, projection, view, (float) frame.alpha());
+
         Metrics.Snapshot snapshot = metrics.snapshot();
         overlay.draw(width, height, overlayLines(snapshot, frame));
 
@@ -166,6 +171,17 @@ public final class Renderer3D implements FreeStep {
             MeshRenderer renderer = world.require(entity, MeshRenderer.class);
             meshFor(renderer.model().mesh());
             textureFor(renderer.model().texture());
+        }
+    }
+
+    private void preloadSprites() {
+        for (Entity entity : world.query(Sprite.class)) {
+            textureFor(world.require(entity, Sprite.class).texture());
+        }
+        for (Entity entity : world.query(SpriteAnimation.class)) {
+            for (TextureData frame : world.require(entity, SpriteAnimation.class).frames()) {
+                textureFor(frame);
+            }
         }
     }
 
@@ -192,6 +208,10 @@ public final class Renderer3D implements FreeStep {
 
     @Override
     public void onStop() {
+        if (spritePass != null) {
+            spritePass.close();
+            spritePass = null;
+        }
         for (Mesh mesh : meshes.values()) {
             mesh.close();
         }

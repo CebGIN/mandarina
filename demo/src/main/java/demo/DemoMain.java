@@ -19,12 +19,17 @@ import mandarina.math.Transform;
 import mandarina.math.Vec3;
 import mandarina.render.AssetException;
 import mandarina.render.Assets;
+import mandarina.render.BillboardMode;
 import mandarina.render.Camera;
 import mandarina.render.FirstPersonCameraController;
 import mandarina.render.MeshRenderer;
 import mandarina.render.Model;
 import mandarina.render.OrbitCameraController;
 import mandarina.render.Renderer3D;
+import mandarina.render.Sprite;
+import mandarina.render.SpriteAnimation;
+import mandarina.render.SpriteAnimationSystem;
+import mandarina.render.TextureData;
 import mandarina.render.WindowModule;
 
 import java.util.List;
@@ -42,6 +47,7 @@ public final class DemoMain {
 
     private static final int CUBES = 42;
     private static final int CRATES = 6;
+    private static final int SPRITES = 8;
     private static final String CRATE_OBJ = "assets/models/crate.obj";
     private static final String CRATE_TEXTURE = "assets/textures/checker.png";
 
@@ -78,6 +84,7 @@ public final class DemoMain {
         EngineConfig config = options.config();
         Engine engine = new Engine(config);
         engine.services().register(Camera.class, new Camera());
+        engine.install(new SpriteAnimationSystem());
 
         if (!config.headless()) {
             InputMap inputMap = InputMap.builder()
@@ -124,7 +131,8 @@ public final class DemoMain {
 
         Assets assets = new Assets();
         Model crate = assets.model(CRATE_OBJ, CRATE_TEXTURE);
-        populate(engine.world(), crate);
+        TextureData checker = assets.texture(CRATE_TEXTURE);
+        populate(engine.world(), crate, checker, SpriteTextures.pulseFrames());
         EngineLog.info("demo", "mundo con " + engine.world().entityCount() + " entidades; "
                 + (config.headless() ? "modo headless" : "ventana " + config.windowWidth() + "x" + config.windowHeight()));
 
@@ -132,7 +140,7 @@ public final class DemoMain {
         EngineLog.info("demo", "terminado tras " + frames + " frames");
     }
 
-    private static void populate(World world, Model crate) {
+    private static void populate(World world, Model crate, TextureData checker, List<TextureData> pulse) {
         Vec3[] palette = {
                 new Vec3(0.95f, 0.45f, 0.35f),
                 new Vec3(0.95f, 0.72f, 0.30f),
@@ -177,6 +185,33 @@ public final class DemoMain {
             world.add(entity, new MeshRenderer(crate, Vec3.ONE));
             world.add(entity, new Orbit(radius, 0.34f + i * 0.045f, phase, height));
         }
+
+        // Sprites animados: cada entidad tiene su propia animación, pero todas
+        // comparten la lista de fotogramas y las texturas CPU.
+        for (int i = 0; i < SPRITES; i++) {
+            Entity entity = world.create();
+            float phase = (float) (i * 2.399963 + 0.8);
+            float radius = 7.2f + (i % 3) * 0.8f;
+            float height = ((i % 4) - 1.5f) * 0.9f;
+
+            Vec3 position = new Vec3(
+                    (float) Math.cos(phase) * radius,
+                    height,
+                    (float) Math.sin(phase) * radius
+            );
+            world.add(entity, new Transform(position));
+            world.add(entity, new Sprite(pulse.get(0), 1.35f, 1.35f, Vec3.ONE, 1,
+                    BillboardMode.FACING_CAMERA));
+            world.add(entity, new SpriteAnimation(pulse, 8f + i * 0.4f, true));
+            world.add(entity, new Orbit(radius, 0.20f + i * 0.02f, phase, height));
+        }
+
+        // Un sprite cilíndrico estático con la textura del cajón: se mantiene
+        // vertical aunque la cámara suba o baje.
+        Entity sign = world.create();
+        world.add(sign, new Transform(new Vec3(0, 4.8f, 0)));
+        world.add(sign, new Sprite(checker, 3.2f, 1.6f, Vec3.ONE, 0,
+                BillboardMode.CYLINDRICAL));
     }
 
     private static void printModules(List<ModuleInfo> modules) {

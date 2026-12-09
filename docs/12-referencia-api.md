@@ -307,6 +307,7 @@ xyz(), add, scale, dot
 ```java
 static Mat4 identity()
 static Mat4 translation(Vec3)
+static Mat4 basis(Vec3 xAxis, Vec3 yAxis, Vec3 zAxis, Vec3 translation)
 static Mat4 scale(Vec3) / scale(float)
 static Mat4 rotationX(float radians)
 static Mat4 rotationY(float radians)
@@ -652,9 +653,10 @@ final class Renderer3D implements FreeStep
 
 Dibuja entidades con componente espacial (`MatrixTransform` o `Transform`) y
 `MeshRenderer`. Usa `WorldMatrices.interpolatedMatrix(world, entity, alpha)`:
-si hay `PreviousTransform`, interpola; si no, dibuja el estado actual. Precarga
-los modelos que ya están en el mundo y mantiene una caché de mallas y texturas
-GPU. No crea la ventana.
+si hay `PreviousTransform`, interpola; si no, dibuja el estado actual. Después
+de las mallas dibuja los `Sprite` y antes del overlay. Precarga los modelos y
+las texturas de sprites que ya están en el mundo y mantiene una caché de mallas
+y texturas GPU. No crea la ventana.
 
 ### `MeshData`
 
@@ -668,6 +670,7 @@ static final int UV_COMPONENTS = 2
 MeshData(float[] vertices, int[] indices)
 MeshData(float[] vertices, int[] indices, boolean hasTexCoords)
 static MeshData cube()
+static MeshData quad()
 
 float[] vertices()      // copia, intercalado pos3+normal3+uv2
 int[] indices()         // copia
@@ -757,6 +760,59 @@ MeshRenderer(Vec3 color) // cubo unitario con ese color
 ```
 
 `tint` multiplica el color o la textura; canales en `[0, 1]`.
+
+### `BillboardMode`
+
+```java
+enum BillboardMode { FACING_CAMERA, CYLINDRICAL, FIXED }
+```
+
+### `Sprite`
+
+```java
+record Sprite(TextureData texture, float width, float height,
+              Vec3 tint, int layer, BillboardMode mode)
+
+Sprite(TextureData texture, float width, float height)
+Sprite withTexture(TextureData texture)
+Sprite withTint(Vec3 tint)
+Sprite withLayer(int layer)
+Sprite withMode(BillboardMode mode)
+```
+
+Quad texturizado centrado en la posición de la entidad. `width`/`height` en
+unidades de mundo. Las capas mayores se dibujan después; dentro de una capa se
+dibuja primero lo más lejano. `FACING_CAMERA` y `CYLINDRICAL` ignoran la
+rotación de la transformación.
+
+### `SpriteAnimation`
+
+```java
+final class SpriteAnimation
+
+SpriteAnimation(List<TextureData> frames, float framesPerSecond, boolean loop)
+List<TextureData> frames()
+float framesPerSecond()
+boolean loop()
+int frameIndex()
+TextureData currentFrame()
+boolean finished()
+void advance(double deltaSeconds)
+void reset()
+```
+
+Estado de animación por entidad. La lista de fotogramas se puede compartir; el
+índice y el tiempo no.
+
+### `SpriteAnimationSystem`
+
+```java
+@EngineModule(id = "sprite-animation", priority = 30, autoInstall = false)
+final class SpriteAnimationSystem implements EntitySystem
+```
+
+Avanza las animaciones a paso fijo y reemplaza la textura del `Sprite` cuando
+cambia el fotograma.
 
 ### `Assets`
 

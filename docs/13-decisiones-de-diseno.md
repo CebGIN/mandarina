@@ -313,11 +313,29 @@ persona sin duplicar la lógica de `Camera` ni el renderer.
 interpolación solo funciona con `Transform` y con sistemas que corran después de
 la prioridad `-1000`; las matrices arbitrarias quedan fuera.
 
+## 23. Sprites dentro del renderer, animación como sistema
+
+**Decisión:** los sprites se dibujan en una pasada interna de `Renderer3D`, con
+un quad compartido y su propio shader. La animación es un `EntitySystem` opt-in
+que reemplaza la textura del `Sprite` cuando cambia el fotograma.
+
+**Alternativas descartadas:** un módulo `SpriteRenderer` independiente que
+compita por el swap de buffers, o guardar los fotogramas dentro del componente
+`Sprite`.
+
+**Motivo:** un solo renderer conserva el orden de estados OpenGL y el swap. La
+animación separada permite compartir la lista de fotogramas entre entidades y
+mantener el estado mutable por entidad.
+
+**Coste:** no hay batching por textura ni atlas; cada sprite es una llamada de
+dibujo. Es suficiente para la demo y deja el camino abierto a un pase por lotes.
+
 ## Pendientes razonables
 
 - Índice de consultas si el perfil lo pide.
 - Carga de glTF, materiales `.mtl` y más luces.
-- Instancing y liberación de assets por escena.
+- Instancing, atlas de sprites y batching por textura.
+- Liberación de assets por escena.
 - macOS y empaquetado de la distribución por plataforma.
 - Un detector de accesos concurrentes al `World` en modo debug.
 - Recarga de clases, solo si el curso la necesita de verdad.

@@ -330,6 +330,34 @@ para su sistema de cubos y `camera-mode` para alternar las cámaras.
 - Si no hay pasos fijos entre frames, `alpha` no avanza y no hay nada que
   interpolar.
 
+## Sprites
+
+### Un sprite no se ve
+
+- Necesita un componente espacial (`Transform` o `MatrixTransform`).
+- Comprueba que `Renderer3D` esté instalado y que la entidad no esté detrás de
+  una malla opaca.
+- El tamaño debe ser mayor que cero y la textura no puede ser nula.
+- Si está en una capa muy baja, otro sprite puede taparlo.
+
+### El sprite se ve como un cuadrado de color
+
+- La textura no tiene canal alfa o es opaca.
+- El `tint` está a cero.
+- La textura no se cargó y se está usando una textura blanca.
+
+### La animación no cambia de fotograma
+
+- Falta instalar `SpriteAnimationSystem`.
+- La lista de fotogramas tiene un solo elemento.
+- La animación es de un solo tiro y ya terminó.
+- Los FPS son demasiado altos para el paso fijo configurado.
+
+### El sprite cilíndrico se inclina
+
+`CYLINDRICAL` solo mantiene el eje Y del mundo. Si necesitas una orientación
+completamente fija, usa `FIXED` y controla la rotación desde el `Transform`.
+
 ## Diagnóstico rápido
 
 ```bash

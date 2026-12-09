@@ -42,6 +42,7 @@ Construcciones:
 |---|---|
 | `Mat4.identity()` | Identidad |
 | `Mat4.translation(v)` | Traslación |
+| `Mat4.basis(x, y, z, t)` | Ejes y traslación, sin exigir unitarios |
 | `Mat4.scale(v)` / `scale(float)` | Escala |
 | `Mat4.rotationX/Y/Z(rad)` | Rotación alrededor de un eje |
 | `Mat4.perspective(fovY, aspect, near, far)` | Proyección |
@@ -59,6 +60,10 @@ float[] raw = model.toArray(); // column-major, para glUniformMatrix4fv
 
 `multiply` se lee de izquierda a derecha: `A.multiply(B)` aplica primero `B` y
 luego `A` a un vector columna.
+
+`Mat4.basis` construye una matriz directamente desde sus columnas. La longitud
+de cada eje actúa como escala. Se usa para orientar billboards a la cámara sin
+pasar por ángulos de Euler.
 
 ### Inversa, traspuesta y normales
 

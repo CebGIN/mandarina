@@ -9,14 +9,16 @@ igual.
 | Clase | Prioridad | Cadencia | Responsabilidad |
 |---|---|---|---|
 | `WindowModule` | 0 | libre | Crear la ventana, publicar `Window`, hacer `glfwPollEvents` |
+| `SpriteAnimationSystem` | 30 | fijo | Avanzar animaciones de sprites (opt-in) |
 | `InputModule` | 800 | libre | Publicar `Input` a partir de la ventana y el `InputMap` |
 | `OrbitCameraController` | 900 | libre | Orbitar y hacer zoom con el ratón |
 | `FirstPersonCameraController` | 901 | libre | Mirar en primera persona y, opcionalmente, desplazarse |
 | `DemoControls` | 950 | libre | Teclado de la demo (vive en `demo`, no en `render`) |
-| `Renderer3D` | 1000 | libre | Dibujar modelos, overlay y swap de buffers |
+| `Renderer3D` | 1000 | libre | Dibujar mallas, sprites, overlay y swap de buffers |
 
 Todas están solas en su tier, así que el motor las ejecuta en el hilo del bucle.
 El renderer es el último: la simulación, la entrada y la cámara ya terminaron.
+`SpriteAnimationSystem` es un sistema de paso fijo que se instala aparte.
 
 Los dos controladores de cámara pueden estar instalados a la vez, pero solo uno
 debe estar habilitado. `setEnabled(false)` los deja montados sin que escriban en
@@ -166,6 +168,21 @@ Es opt-in: si no se instala, el renderer usa la transformación actual. Solo
 interpola entidades con `Transform`; `MatrixTransform` mantiene su precedencia y
 se dibuja sin interpolar. Los sistemas de juego deben tener prioridad mayor que
 `InterpolationSystem`.
+
+## 4.2 Sprites
+
+`Renderer3D` dibuja los quads de las entidades que tengan `Sprite` después de las
+mallas opacas y antes del overlay. El pase usa su propio shader sin iluminación,
+mezcla alfa y orden por capa/distancia. `BillboardMode` decide si el sprite mira
+a la cámara, gira solo sobre Y o usa la rotación de la entidad.
+
+Para animar fotogramas se instala `SpriteAnimationSystem`:
+
+```java
+engine.install(new SpriteAnimationSystem());
+```
+
+El detalle está en [Sprites y billboards](18-sprites.md).
 
 ## 5. Entrada
 

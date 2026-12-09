@@ -179,6 +179,10 @@ engine.install(new InterpolationSystem()); // prioridad -1000
 Solo interpola `Transform`; `MatrixTransform` se dibuja con su matriz actual.
 Los sistemas que muevan entidades deben tener prioridad mayor que `-1000`.
 
+El renderer también entiende `Sprite` y `SpriteAnimation`, que son componentes de
+datos como cualquier otro: `Sprite` describe el quad y `SpriteAnimation` guarda
+el estado de sus fotogramas. Ver [Sprites y billboards](18-sprites.md).
+
 ## 8. Límites conocidos
 
 - No hay arquetipos ni consultas incrementales.

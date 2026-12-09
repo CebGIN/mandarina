@@ -126,9 +126,20 @@ public final class MeshData {
         return boundsMax;
     }
 
+    /** Quad unitario en el plano XY, centrado y con UV completas. */
+    public static MeshData quad() {
+        float[] vertices = {
+                -0.5f, -0.5f, 0f, 0f, 0f, 1f, 0f, 0f,
+                0.5f, -0.5f, 0f, 0f, 0f, 1f, 1f, 0f,
+                0.5f, 0.5f, 0f, 0f, 0f, 1f, 1f, 1f,
+                -0.5f, 0.5f, 0f, 0f, 0f, 1f, 0f, 1f
+        };
+        int[] indices = {0, 1, 2, 0, 2, 3};
+        return new MeshData(vertices, indices, true);
+    }
+
     /** Cubo unitario con UV por cara, apto para texturizar. */
-    public static MeshData cube() {
-        float[] vertices = new float[24 * VERTEX_FLOATS];
+    public static MeshData cube() {        float[] vertices = new float[24 * VERTEX_FLOATS];
         int cursor = 0;
 
         // frente (+z)

@@ -23,6 +23,7 @@ con las demás.
 15. [Colisión](15-colision.md) — AABB locales, OBB, raycast y movimiento.
 16. [Entrada y cámara](16-entrada-y-camara.md) — acciones, ratón, captura y cámara.
 17. [Publicación](17-publicacion.md) — Maven local y composite build.
+18. [Sprites y billboards](18-sprites.md) — quads, animación y orden de dibujo.
 
 ## Estado de esta versión
 
@@ -40,6 +41,7 @@ con las demás.
 | Cámara en primera persona con mirada y desplazamiento | Implementado |
 | Interpolación de render opt-in (`InterpolationSystem`) | Implementado |
 | Carga de mallas OBJ y texturas PNG/JPEG | Implementado |
+| Sprites, billboards y animación de texturas | Implementado |
 | Colisión AABB/OBB, raycast y `moveAndSlide` | Implementado |
 | Publicación Maven y composite build | Implementado |
 | Matemática propia (`Vec3`, `Vec4`, `Mat4`, `Transform`) | Implementado |

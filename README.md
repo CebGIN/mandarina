@@ -44,7 +44,7 @@ persona, el ratón mira y `WASD` o las flechas desplazan la cámara.
 ```
 engine/      núcleo sin LWJGL: bucle, ECS, matemática, servicios, configuración
 processor/   anotación @EngineModule y generador del registro en compilación
-render/      módulo LWJGL/OpenGL 3.3: ventana, entrada, cámara, cubos, overlay
+render/      módulo LWJGL/OpenGL 3.3: ventana, entrada, cámara, mallas, sprites, overlay
 collision/   AABB/OBB, raycast, movimiento con deslizamiento y escalones
 demo/        escena de cubos, sistemas y controles
 docs/        manual de referencia en español
@@ -83,6 +83,8 @@ colores. La carga de assets está en
   controladores orbital y en primera persona son piezas sustituibles.
 - **Interpolación opt-in.** `InterpolationSystem` guarda el estado anterior y el
   renderer dibuja con `alpha`; si no se instala, todo sigue funcionando.
+- **Sprites genéricos.** Quads texturizados con billboard, capas, transparencia
+  y animación por fotogramas; sin enemigos ni reglas de juego.
 - **Consumible desde otro repo.** `maven-publish` y composite build para que el
   juego viva fuera del motor.
 
@@ -97,8 +99,8 @@ que hace distinto a Mandarina.
 
 Primera versión funcional: bucle, ECS, procesador, matemática, render 3D mínimo,
 carga de mallas OBJ y texturas PNG/JPEG, entrada por acciones, cámaras orbital y
-en primera persona, interpolación opt-in, colisión AABB/OBB con raycast y
-movimiento, publicación Maven, demo y tests. La recarga de clases en caliente no
-está implementada; el alta y baja de piezas sí. El render no carga materiales
-`.mtl` ni glTF: dibuja mallas OBJ texturizadas con un shader con iluminación
-direccional.
+en primera persona, interpolación opt-in, sprites con billboard y animación,
+colisión AABB/OBB con raycast y movimiento, publicación Maven, demo y tests. La
+recarga de clases en caliente no está implementada; el alta y baja de piezas sí.
+El render no carga materiales `.mtl` ni glTF: dibuja mallas OBJ texturizadas con
+un shader con iluminación direccional.

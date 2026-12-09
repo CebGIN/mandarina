@@ -25,6 +25,7 @@ la suite completa.
 | `engine/src/test/java/mandarina/ecs/WorldMatricesTest.java` | Precedencia MatrixTransform/Transform |
 | `engine/src/test/java/mandarina/ecs/InterpolationSystemTest.java` | Instantáneas de Transform e interpolación |
 | `engine/src/test/java/mandarina/math/TransformTest.java` | Copia e interpolación de transformaciones |
+| `engine/src/test/java/mandarina/math/Mat4BasisTest.java` | Construcción de matrices por columnas |
 | `collision/src/test/java/mandarina/collision/CollisionWorldTest.java` | Raycast, OBB, movimiento, capas y triggers |
 | `collision/src/test/java/mandarina/collision/CollisionModuleTest.java` | Registro del servicio de colisión |
 | `render/src/test/java/mandarina/render/ObjLoaderTest.java` | OBJ, triangulación, UV, normales, errores |
@@ -33,6 +34,12 @@ la suite completa.
 | `render/src/test/java/mandarina/render/CameraTest.java` | Cámara genérica, vista, proyección y validaciones |
 | `render/src/test/java/mandarina/render/OrbitCameraControllerTest.java` | Órbita, zoom, habilitación e input sin abrir ventana |
 | `render/src/test/java/mandarina/render/FirstPersonCameraControllerTest.java` | Mirada, pitch, desplazamiento y pausa |
+| `render/src/test/java/mandarina/render/MeshDataTest.java` | Quad unitario y límites |
+| `render/src/test/java/mandarina/render/SpriteTest.java` | Validación y copias de sprites |
+| `render/src/test/java/mandarina/render/SpriteGeometryTest.java` | Billboards, modo cilíndrico y modo fijo |
+| `render/src/test/java/mandarina/render/SpriteAnimationTest.java` | Fotogramas, bucle, fin y reinicio |
+| `render/src/test/java/mandarina/render/SpriteAnimationSystemTest.java` | Actualización de la textura por paso fijo |
+| `render/src/test/java/mandarina/render/SpritePassOrderTest.java` | Orden por capa y distancia |
 | `render/src/test/java/mandarina/input/InputMapTest.java` | Acciones, teclas, botones e inmutabilidad |
 | `render/src/test/java/mandarina/input/InputTest.java` | Acciones, ejes, pulsaciones y captura de cursor |
 | `render/src/test/java/mandarina/input/KeyTest.java` | Códigos de teclas y botones sin duplicados |
@@ -117,8 +124,9 @@ options.compilerArgs += ['-Amandarina.registryPackage=demo.registry']
 
 Los tests del núcleo y de los cargadores no abren ventana. La entrada se prueba
 con `FakeInputSource`, que implementa `InputSource` en memoria; la cámara y su
-controlador se prueban con `Engine.tick(...)`, sin GLFW. El render se verifica
-manualmente con:
+controlador se prueban con `Engine.tick(...)`, sin GLFW. Los sprites se prueban
+por separado: geometría de billboard, orden de capas y animación no necesitan
+contexto gráfico. El render se verifica manualmente con:
 
 ```bash
 ./gradlew :demo:run --args='--frames 120'

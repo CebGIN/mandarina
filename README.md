@@ -25,7 +25,7 @@ sistema.
 ./gradlew :demo:run --args='--headless --frames 120 --hz 60'
 ./gradlew test                       # toda la suite
 ./gradlew build                      # JARs y distribución
-./gradlew publishToMavenLocal        # artefactos mandarina:*:0.1.0
+./gradlew publishToMavenLocal        # artefactos mandarina:*:0.1.1
 ```
 
 En Windows:

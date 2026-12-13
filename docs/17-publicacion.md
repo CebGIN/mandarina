@@ -6,7 +6,7 @@ Mandarina se puede consumir desde otro repositorio de dos formas:
    del motor y ve los cambios al instante. Es lo recomendado durante el
    desarrollo del juego.
 2. **Maven local** (`publishToMavenLocal`): el consumidor depende de
-   coordenadas `mandarina:<módulo>:0.1.0`. Es lo recomendado para builds
+   coordenadas `mandarina:<módulo>:0.1.1`. Es lo recomendado para builds
    reproducibles o para probar el empaquetado.
 
 Los módulos publicables son `engine`, `processor`, `render` y `collision`.
@@ -28,10 +28,10 @@ Cada módulo produce:
 Coordenadas:
 
 ```text
-mandarina:engine:0.1.0
-mandarina:processor:0.1.0
-mandarina:render:0.1.0
-mandarina:collision:0.1.0
+mandarina:engine:0.1.1
+mandarina:processor:0.1.1
+mandarina:render:0.1.1
+mandarina:collision:0.1.1
 ```
 
 `render` publica sus dependencias de LWJGL y los nativos de Linux y Windows.
@@ -58,11 +58,11 @@ repositories {
 }
 
 dependencies {
-    implementation 'mandarina:engine:0.1.0'
-    implementation 'mandarina:render:0.1.0'
-    implementation 'mandarina:collision:0.1.0'
+    implementation 'mandarina:engine:0.1.1'
+    implementation 'mandarina:render:0.1.1'
+    implementation 'mandarina:collision:0.1.1'
 
-    annotationProcessor 'mandarina:processor:0.1.0'
+    annotationProcessor 'mandarina:processor:0.1.1'
 }
 
 application {
@@ -71,7 +71,7 @@ application {
 ```
 
 Gradle sustituye esas coordenadas por los proyectos incluidos porque el grupo y
-la versión coinciden (`mandarina`, `0.1.0`). No hace falta publicar nada.
+la versión coinciden (`mandarina`, `0.1.1`). No hace falta publicar nada.
 
 Si el consumidor está al lado del motor:
 
@@ -90,7 +90,7 @@ El registro de módulos se genera en compilación. Sin esta línea, el consumido
 puede usar el motor pero no tendrá `MandarinaRegistry`:
 
 ```groovy
-annotationProcessor 'mandarina:processor:0.1.0'
+annotationProcessor 'mandarina:processor:0.1.1'
 ```
 
 Y el paquete del registro se elige con:
@@ -118,10 +118,10 @@ repositories {
 }
 
 dependencies {
-    implementation 'mandarina:engine:0.1.0'
-    implementation 'mandarina:render:0.1.0'
-    implementation 'mandarina:collision:0.1.0'
-    annotationProcessor 'mandarina:processor:0.1.0'
+    implementation 'mandarina:engine:0.1.1'
+    implementation 'mandarina:render:0.1.1'
+    implementation 'mandarina:collision:0.1.1'
+    annotationProcessor 'mandarina:processor:0.1.1'
 }
 ```
 
@@ -148,7 +148,7 @@ La versión vive en `build.gradle`:
 ```groovy
 allprojects {
     group = 'mandarina'
-    version = '0.1.0'
+    version = '0.1.1'
 }
 ```
 
@@ -163,7 +163,7 @@ suficiente; no hace falta un repositorio remoto.
 find ~/.m2/repository/mandarina -maxdepth 2 -type d
 ```
 
-Debe aparecer una carpeta por módulo con la versión `0.1.0`. El POM de `render`
+Debe aparecer una carpeta por módulo con la versión `0.1.1`. El POM de `render`
 incluye `engine` y LWJGL; el de `collision` incluye `engine`.
 
 ## 7. Límites actuales

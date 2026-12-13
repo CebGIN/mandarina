@@ -1154,4 +1154,4 @@ public static void install(Engine engine)
   actualizan posición y rotación sin crear un objeto por componente.
 - `World`, `Engine` y `EngineConfig` no son serializables.
 - No hay garantía de compatibilidad binaria entre versiones; el proyecto está en
-  `0.1.0`.
+  `0.1.1`.

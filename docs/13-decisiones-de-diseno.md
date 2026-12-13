@@ -282,7 +282,7 @@ ventana, pero su paquete no importa LWJGL.
 **Decisión:** `engine`, `processor`, `render` y `collision` publican con
 `maven-publish` (JAR, sources y javadoc). El consumidor puede usar
 `includeBuild` o `publishToMavenLocal` con coordenadas
-`mandarina:<módulo>:0.1.0`.
+`mandarina:<módulo>:0.1.1`.
 
 **Alternativa descartada:** copiar JARs a mano o depender de rutas relativas a
 `build/libs`.
@@ -292,7 +292,7 @@ permite compilar contra el motor sin duplicar código y sin romper el build del
 consumidor cada vez que cambia una ruta interna.
 
 **Coste:** hay que versionar los artefactos y recordar que el consumidor necesita
-`annotationProcessor 'mandarina:processor:0.1.0'` para generar su registro.
+`annotationProcessor 'mandarina:processor:0.1.1'` para generar su registro.
 
 ## 22. Interpolación opt-in y dos cámaras intercambiables
 

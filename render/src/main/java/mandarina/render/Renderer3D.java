@@ -33,7 +33,9 @@ import java.util.Map;
  *
  * <p>Si el servicio {@link Ui} está publicado (por {@link UiModule}), dibuja la
  * UI después de los sprites y antes del overlay de métricas. La UI es opcional:
- * sin {@code UiModule} el renderer funciona igual.
+ * sin {@code UiModule} el renderer funciona igual. El overlay de depuración y
+ * la actualización del título con FPS se pueden desactivar con
+ * {@link #Renderer3D(boolean)}.
  */
 @EngineModule(id = "render", priority = 1000, autoInstall = false)
 public final class Renderer3D implements FreeStep {
@@ -85,6 +87,7 @@ public final class Renderer3D implements FreeStep {
 
     private final Map<MeshData, Mesh> meshes = new IdentityHashMap<>();
     private final Map<TextureData, Texture> textures = new IdentityHashMap<>();
+    private final boolean debugOverlay;
 
     private Window window;
     private Camera camera;
@@ -98,6 +101,21 @@ public final class Renderer3D implements FreeStep {
     private UiRenderer uiRenderer;
     private double titleTimer;
 
+    /**
+     * Renderer con overlay de depuración y título de métricas.
+     */
+    public Renderer3D() {
+        this(true);
+    }
+
+    /**
+     * @param debugOverlay {@code true} para dibujar el overlay de métricas y
+     *                     actualizar el título con FPS y entidades
+     */
+    public Renderer3D(boolean debugOverlay) {
+        this.debugOverlay = debugOverlay;
+    }
+
     @Override
     public void onStart(EngineServices services) {
         window = services.require(Window.class, "render");
@@ -107,7 +125,7 @@ public final class Renderer3D implements FreeStep {
 
         shader = new ShaderProgram(VERTEX_SHADER, FRAGMENT_SHADER);
         whiteTexture = new Texture(TextureData.solid(1, 1, Vec3.ONE));
-        overlay = new TextOverlay();
+        overlay = debugOverlay ? new TextOverlay() : null;
         spritePass = new SpritePass(this::textureFor);
         ui = services.find(Ui.class).orElse(null);
         if (ui != null) {
@@ -166,15 +184,17 @@ public final class Renderer3D implements FreeStep {
             uiRenderer.draw(ui, width, height);
         }
 
-        Metrics.Snapshot snapshot = metrics.snapshot();
-        overlay.draw(width, height, overlayLines(snapshot, frame));
+        if (debugOverlay) {
+            Metrics.Snapshot snapshot = metrics.snapshot();
+            overlay.draw(width, height, overlayLines(snapshot, frame));
 
-        titleTimer += frame.frameDeltaSeconds();
-        if (titleTimer >= 0.4) {
-            titleTimer = 0;
-            window.setTitle(String.format(Locale.ROOT,
-                    "Mandarina | %.0f FPS | frame %.2f ms | %d entidades",
-                    snapshot.fps(), snapshot.lastFrameMillis(), world.entityCount()));
+            titleTimer += frame.frameDeltaSeconds();
+            if (titleTimer >= 0.4) {
+                titleTimer = 0;
+                window.setTitle(String.format(Locale.ROOT,
+                        "Mandarina | %.0f FPS | frame %.2f ms | %d entidades",
+                        snapshot.fps(), snapshot.lastFrameMillis(), world.entityCount()));
+            }
         }
 
         window.endFrame();

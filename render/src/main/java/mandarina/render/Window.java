@@ -65,6 +65,7 @@ public final class Window implements AutoCloseable, InputSource {
         this.width = width;
         this.height = height;
 
+        applyPlatformHint();
         GLFWErrorCallback.createPrint(System.err).set();
         if (!GLFW.glfwInit()) {
             throw new GlException("No se pudo inicializar GLFW. ¿Hay un servidor gráfico disponible? "
@@ -317,6 +318,29 @@ public final class Window implements AutoCloseable, InputSource {
                 windowHeight = h.get(0);
             }
         }
+    }
+
+    /**
+     * Aplica la plataforma indicada por {@code -Dmandarina.platform=x11} o
+     * {@code -Dmandarina.platform=wayland} antes de inicializar GLFW. Sin
+     * propiedad, GLFW elige la plataforma disponible.
+     */
+    private static void applyPlatformHint() {
+        String requested = System.getProperty("mandarina.platform", "").trim();
+        if (requested.isEmpty() || requested.equalsIgnoreCase("any")
+                || requested.equalsIgnoreCase("native")) {
+            return;
+        }
+        int platform;
+        if (requested.equalsIgnoreCase("x11")) {
+            platform = GLFW.GLFW_PLATFORM_X11;
+        } else if (requested.equalsIgnoreCase("wayland")) {
+            platform = GLFW.GLFW_PLATFORM_WAYLAND;
+        } else {
+            throw new GlException("Plataforma GLFW desconocida: " + requested
+                    + ". Usa x11, wayland o native.");
+        }
+        GLFW.glfwInitHint(GLFW.GLFW_PLATFORM, platform);
     }
 
     @Override

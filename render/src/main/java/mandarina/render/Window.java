@@ -325,6 +325,9 @@ public final class Window implements AutoCloseable, InputSource {
             return;
         }
         closed = true;
+        // Wayland encola un frame callback en el ultimo swap; drenarlo antes de
+        // terminar evita el SIGSEGV de wl_display_disconnect (GLFW #2744).
+        GLFW.glfwPollEvents();
         Callbacks.glfwFreeCallbacks(handle);
         GLFW.glfwDestroyWindow(handle);
         GLFW.glfwTerminate();

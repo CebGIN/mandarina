@@ -5,6 +5,9 @@ módulos ordenada por prioridad, simulación a paso fijo, render libre, pausa,
 escala de tiempo, paso manual, métricas y altas/bajas en caliente. El render 3D
 existe para demostrar que el bucle funciona, no al revés.
 
+> **In English:** Mandarina is a minimal 3D engine in Java 21 built around a single priority-ordered module loop: fixed-step simulation, free-running render, pause, time scale, manual stepping, metrics and hot add/remove of modules. Rendering (LWJGL / OpenGL 3.3) exists to prove the loop works. Includes an ECS, annotation processor, interactive debug UI and Gradle test suite.
+
+
 ## Requisitos
 
 - JDK 17 o superior para ejecutar Gradle.
